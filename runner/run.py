@@ -46,13 +46,20 @@ class MemorySampler(threading.Thread):
             print(f"[memory] sampling disabled: {e}")
             return
         server = next((p for p in psutil.process_iter(["name"]) if p.info["name"] == "llama-server"), None)
+
+        def gpu_reading(read):  # MIG slices (DataHub) refuse memory/util queries: record None
+            try:
+                return read()
+            except Exception:
+                return None
+
         while not self.done.is_set():
-            mem = pynvml.nvmlDeviceGetMemoryInfo(gpu)
-            util = pynvml.nvmlDeviceGetUtilizationRates(gpu)
+            mem = gpu_reading(lambda: round(pynvml.nvmlDeviceGetMemoryInfo(gpu).used / 2**20, 1))
+            util = gpu_reading(lambda: pynvml.nvmlDeviceGetUtilizationRates(gpu).gpu)
             self.rows.append({
                 "t": round(self.clock(), 3),
-                "gpu_mem_mb": round(mem.used / 2**20, 1),
-                "gpu_util": util.gpu,
+                "gpu_mem_mb": mem,
+                "gpu_util": util,
                 "server_rss_mb": round(server.memory_info().rss / 2**20, 1) if server else None,
             })
             self.done.wait(self.period_s)
@@ -185,7 +192,7 @@ def summarize(req_rows, task_rows, mem_rows, makespan):
         "throughput_gen_tok_per_s": round(sum(r["gen_tokens"] or 0 for r in ok_req) / makespan, 2) if makespan else None,
         "prefix_cache_hit_ratio": round(cached / max(1, prompt + cached), 4),
         "short_outputs": sum((r["gen_tokens"] or 0) < r["max_tokens"] for r in ok_req if r["ignore_eos"]),
-        "peak_gpu_mem_mb": max((m["gpu_mem_mb"] for m in mem_rows), default=None),
+        "peak_gpu_mem_mb": max((m["gpu_mem_mb"] for m in mem_rows if m["gpu_mem_mb"] is not None), default=None),
         "peak_server_rss_mb": max((m["server_rss_mb"] or 0 for m in mem_rows), default=None),
         "by_type": by_type,
     }

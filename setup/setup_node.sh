@@ -5,7 +5,7 @@
 set -euo pipefail
 
 ROOT="${ROOT:-$HOME/llmsys}"                     # everything heavy lives here, outside the repo
-LLAMA_REF="${LLAMA_REF:-master}"                 # pin a tag/commit once we pick one
+LLAMA_REF="${LLAMA_REF:-785322d17f2d51e5185cf996a1f4e46d87640841}"  # commit used for the Phase 1 AWS runs
 MODEL_URL="${MODEL_URL:-https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf}"
 MODEL_PATH="$ROOT/models/$(basename "$MODEL_URL")"
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -19,7 +19,16 @@ nvidia-smi --query-gpu=name,memory.total,driver_version,compute_cap --format=csv
 for d in /usr/local/cuda/bin /usr/local/cuda-*/bin "$ROOT/cuda/bin"; do
   [ -x "$d/nvcc" ] && ! command -v nvcc >/dev/null && export PATH="$d:$PATH"
 done
-if ! command -v nvcc >/dev/null; then
+# Prefer our own toolkit when present: DataHub images ship an older nvcc in /opt/conda.
+[ -x "$ROOT/cuda/bin/nvcc" ] && export PATH="$ROOT/cuda/bin:$PATH"
+nvcc_ok() {  # Blackwell (compute 12.x) needs nvcc >= 12.8
+  command -v nvcc >/dev/null || return 1
+  local cap ver
+  cap="$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader | head -1 | cut -d. -f1)"
+  ver="$(nvcc --version | sed -n 's/.*release \([0-9]*\.[0-9]*\).*/\1/p')"
+  [ "${cap:-0}" -lt 12 ] || printf '%s\n12.8\n' "$ver" | sort -V -C -r
+}
+if ! nvcc_ok; then
   # DataHub has no system CUDA toolkit; Blackwell (RTX PRO 6000) needs CUDA >= 12.8
   echo "== nvcc not found: installing CUDA 12.8 toolkit via conda into $ROOT/cuda =="
   conda create -y -p "$ROOT/cuda" -c "nvidia/label/cuda-12.8.1" cuda-toolkit
@@ -45,6 +54,7 @@ ARCH="$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader | head -1 | tr 
 if [ ! -x "$ROOT/llama.cpp/build/bin/llama-server" ]; then
   cmake -S "$ROOT/llama.cpp" -B "$ROOT/llama.cpp/build" \
     -DGGML_CUDA=ON -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF \
+    -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF \
     -DCMAKE_CUDA_ARCHITECTURES="${ARCH:-native}" -DCUDAToolkit_ROOT="$CUDA_ROOT"
   cmake --build "$ROOT/llama.cpp/build" -j "$JOBS" --target llama-server llama-bench
 fi
