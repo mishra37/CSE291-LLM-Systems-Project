@@ -23,14 +23,15 @@ import os
 import sys
 from pathlib import Path
 
-PROMPT_VERSION = "writing-judge-v1"
+PROMPT_VERSION = "writing-judge-v2"
 DEFAULT_TASKS = Path("workloads/tasks/v2/long_generation.jsonl")
 CACHE = Path("results/judge_cache.jsonl")
 
 JUDGE_SYSTEM = (
     "You are a strict, careful grader. Score a response against a fixed rubric. "
     "Use only the rubric and reference notes; do not reward length or style beyond the rubric. "
-    "Quote short evidence from the response for every score. Return only one JSON object."
+    "Give short evidence for every score, paraphrased or quoted with single quotes only "
+    "(never double quotes inside strings). Return only one valid JSON object."
 )
 
 
@@ -78,7 +79,7 @@ RESPONSE TO GRADE
 >>>
 
 Return JSON exactly in this shape, with every criterion id ({ids}) present:
-{{"scores": {{"<criterion id>": {{"score": 0, "evidence": "short quote or reason"}}}},
+{{"scores": {{"<criterion id>": {{"score": 0, "evidence": "short reason, no double quotes"}}}},
   "critical_failures": ["<copy of each critical failure rule that the response commits>"]}}"""
 
 
@@ -120,17 +121,26 @@ def cache_key(task_id, text, model):
     return hashlib.sha256(json.dumps([PROMPT_VERSION, model, task_id, text]).encode()).hexdigest()
 
 
-def call_judge(client, model, prompt, retries):
-    last = None
+def call_judge(client, model, prompt, task, retries):
+    """Call the judge until it returns a parseable judgment; API errors, empty replies (a
+    reasoning model that ran out of tokens) and invalid JSON are all retried."""
+    messages = [{"role": "system", "content": JUDGE_SYSTEM}, {"role": "user", "content": prompt}]
+    json_mode, last = True, None
     for _ in range(retries + 1):
         try:
-            resp = client.chat.completions.create(
-                model=model, temperature=0, max_tokens=1500,
-                messages=[{"role": "system", "content": JUDGE_SYSTEM}, {"role": "user", "content": prompt}])
-            return resp.choices[0].message.content
-        except Exception as exc:  # network/API errors: retry, then leave pending
+            kwargs = {"response_format": {"type": "json_object"}} if json_mode else {}
+            resp = client.chat.completions.create(model=model, temperature=0, max_tokens=8000,
+                                                  messages=messages, **kwargs)
+            raw = resp.choices[0].message.content
+            if not raw or not raw.strip():
+                raise ValueError(f"empty reply (finish_reason={resp.choices[0].finish_reason})")
+            scores, critical = parse_judgment(raw, task)
+            return raw, scores, critical
+        except Exception as exc:
+            if json_mode and "response_format" in str(exc):
+                json_mode = False  # endpoint does not support JSON mode: plain prompting
             last = exc
-    raise RuntimeError(f"judge call failed: {last}")
+    raise RuntimeError(f"judge failed after {retries + 1} attempts: {last}")
 
 
 def judge_run(run, tasks, client, model, cache, retries):
@@ -152,8 +162,7 @@ def judge_run(run, tasks, client, model, cache, retries):
         key = cache_key(task["task_id"], text, model)
         if key not in cache:
             try:
-                raw = call_judge(client, model, judge_prompt(task, text), retries)
-                scores, critical = parse_judgment(raw, task)
+                raw, scores, critical = call_judge(client, model, judge_prompt(task, text), task, retries)
                 cache[key] = {"key": key, "task_id": task["task_id"], "scores": scores,
                               "critical_failures": critical, "raw": raw}
                 with open(CACHE, "a", encoding="utf-8") as f:
