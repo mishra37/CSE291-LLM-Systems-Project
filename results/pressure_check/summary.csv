@@ -1,0 +1,9 @@
+run,sched,k,server_args,resume_steps,resume_recomputed_frac,resume_miss_rate,resume_prefill_s,completed,tasks,throughput_tasks_s,p50_s,p95_s,makespan_s,peak_server_rss_mb,peak_gpu_mem_mb
+pressure_ctx2500_cache0_r1_k4_fifo_request,fifo_request,4,-c 16384 -np 4 --cache-ram 0,80,0.991,1.0,76.1,40,40,0.3698,91.692,108.123,108.15,804.3,
+pressure_ctx2500_cache0_r1_k4_fifo_task,fifo_task,4,-c 16384 -np 4 --cache-ram 0,80,0.04,0.0,5.9,40,40,0.3814,57.938,104.872,104.88,806.9,
+pressure_ctx2500_cache1024_r1_k4_fifo_request,fifo_request,4,-c 16384 -np 4 --cache-ram 1024,80,0.991,1.0,77.0,40,40,0.3609,93.962,110.817,110.85,1813.3,
+pressure_ctx2500_cache1024_r1_k4_fifo_task,fifo_task,4,-c 16384 -np 4 --cache-ram 1024,80,0.04,0.0,9.5,40,40,0.3743,58.781,106.875,106.88,1807.5,
+pressure_ctx2500_cache2048_r1_k4_fifo_request,fifo_request,4,-c 16384 -np 4 --cache-ram 2048,80,0.991,1.0,77.0,40,40,0.3609,93.972,110.818,110.85,2844.9,
+pressure_ctx2500_cache2048_r1_k4_fifo_task,fifo_task,4,-c 16384 -np 4 --cache-ram 2048,80,0.04,0.0,9.5,40,40,0.374,58.816,106.96,106.96,2810.5,
+pressure_ctx2500_cache8192_r1_k4_fifo_request,fifo_request,4,-c 16384 -np 4 --cache-ram 8192,80,0.04,0.0,6.4,40,40,0.5712,62.363,69.991,70.03,6070.2,
+pressure_ctx2500_cache8192_r1_k4_fifo_task,fifo_task,4,-c 16384 -np 4 --cache-ram 8192,80,0.04,0.0,9.5,40,40,0.3728,58.887,107.293,107.3,6474.5,

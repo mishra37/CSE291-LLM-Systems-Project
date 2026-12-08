@@ -1,0 +1,27 @@
+{
+  "args": {
+    "workload": "workloads/generated/phase1_context_2500.jsonl",
+    "arrival": "batch",
+    "rate": 1.0,
+    "tool_delay": null,
+    "name": "pressure_ctx2500_cache8192_r1_k4_fifo_task",
+    "sched": "fifo_task",
+    "k": 4,
+    "url": "http://127.0.0.1:8080",
+    "server_args": "-c 16384 -np 4 --cache-ram 8192",
+    "req_timeout": 300,
+    "max_tasks": null,
+    "sample_ms": 100,
+    "no_warmup": false,
+    "out_dir": "results/raw"
+  },
+  "host": "dsmlp-jupyter-aymishra",
+  "git_commit": "5ae5422b49687227b6ef9d1e3f913a8030614f61",
+  "started": "2026-12-08T06:54:46",
+  "server": {
+    "total_slots": 4,
+    "model_path": "/home/aymishra/llmsys/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+    "n_ctx": 4096
+  },
+  "workload_meta": null
+}

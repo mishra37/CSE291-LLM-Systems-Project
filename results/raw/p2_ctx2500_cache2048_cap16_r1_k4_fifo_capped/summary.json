@@ -1,0 +1,48 @@
+{
+  "tasks": 40,
+  "completed": 40,
+  "failed": {},
+  "failure_rate": 0.0,
+  "task_latency_s": {
+    "p50": 52.178,
+    "p95": 74.507,
+    "p99": 74.53
+  },
+  "request_queue_s": {
+    "p50": 4.864,
+    "p95": 10.609
+  },
+  "ttft_s": {
+    "p50": 0.17,
+    "p95": 1.647
+  },
+  "makespan_s": 74.54,
+  "throughput_tasks_per_s": 0.5366,
+  "throughput_gen_tok_per_s": 103.03,
+  "prefix_cache_hit_ratio": 0.5801,
+  "short_outputs": 0,
+  "peak_gpu_mem_mb": null,
+  "peak_server_rss_mb": 2845.4,
+  "by_type": {
+    "multistep": {
+      "n": 40,
+      "completed": 40,
+      "p50_s": 52.178,
+      "p95_s": 74.507,
+      "queue_p50_s": 41.184
+    }
+  },
+  "scheduler": {
+    "policy": "fifo_capped",
+    "max_active": 16,
+    "admissions": 40,
+    "peak_active": 16,
+    "decision_overhead_s": 0.000169,
+    "decision_overhead_us_per_admission": 4.23
+  },
+  "quality": {
+    "offered": 0,
+    "correct": 0,
+    "pending_judgment": 0
+  }
+}

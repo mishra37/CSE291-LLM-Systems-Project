@@ -1,0 +1,29 @@
+{
+  "args": {
+    "workload": "workloads/generated/validation_v2_60.jsonl",
+    "arrival": "batch",
+    "rate": 1.0,
+    "tool_delay": null,
+    "name": "e_mix60_cache1024_r1_k4_fifo_request",
+    "sched": "fifo_request",
+    "k": 4,
+    "max_active": null,
+    "cache_ram_mib": 1024,
+    "url": "http://127.0.0.1:8080",
+    "server_args": "-c 16384 -np 4 --cache-ram 1024",
+    "req_timeout": 300,
+    "max_tasks": null,
+    "sample_ms": 100,
+    "no_warmup": false,
+    "out_dir": "results/raw"
+  },
+  "host": "dsmlp-jupyter-aymishra",
+  "git_commit": "4fce79ccd2a3d763c6ec6d2278b7106328bf81e9",
+  "started": "2026-12-08T19:30:57",
+  "server": {
+    "total_slots": 4,
+    "model_path": "/home/aymishra/llmsys/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+    "n_ctx": 4096
+  },
+  "workload_meta": null
+}
