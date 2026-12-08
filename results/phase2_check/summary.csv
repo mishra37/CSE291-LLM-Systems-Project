@@ -1,0 +1,13 @@
+run,sched,k,server_args,resume_steps,resume_recomputed_frac,resume_miss_rate,resume_prefill_s,completed,tasks,throughput_tasks_s,p50_s,p95_s,makespan_s,peak_server_rss_mb,peak_gpu_mem_mb
+pressure_ctx2500_cache1024_r1_k4_fifo_request,fifo_request,4,-c 16384 -np 4 --cache-ram 1024,80,0.991,1.0,77.0,40,40,0.3609,93.962,110.817,110.85,1813.3,
+pressure_ctx2500_cache1024_r1_k4_fifo_task,fifo_task,4,-c 16384 -np 4 --cache-ram 1024,80,0.04,0.0,9.5,40,40,0.3743,58.781,106.875,106.88,1807.5,
+pressure_ctx2500_cache2048_r1_k4_fifo_request,fifo_request,4,-c 16384 -np 4 --cache-ram 2048,80,0.991,1.0,77.0,40,40,0.3609,93.972,110.818,110.85,2844.9,
+pressure_ctx2500_cache2048_r1_k4_fifo_task,fifo_task,4,-c 16384 -np 4 --cache-ram 2048,80,0.04,0.0,9.5,40,40,0.374,58.816,106.96,106.96,2810.5,
+p2_ctx2500_cache1024_cap10_r1_k4_fifo_capped,fifo_capped,4,-c 16384 -np 4 --cache-ram 1024,80,0.351,0.325,26.9,40,40,0.4736,50.901,83.504,84.45,1789.9,
+p2_ctx2500_cache1024_cap16_r1_k4_fifo_capped,fifo_capped,4,-c 16384 -np 4 --cache-ram 1024,80,0.801,0.8,63.1,40,40,0.3892,79.281,102.766,102.77,1814.8,
+p2_ctx2500_cache1024_cap6_r1_k4_fifo_capped,fifo_capped,4,-c 16384 -np 4 --cache-ram 1024,80,0.04,0.0,6.7,40,40,0.5053,46.12,76.479,79.16,1792.5,
+p2_ctx2500_cache1024_r1_k4_memaware,memaware,4,-c 16384 -np 4 --cache-ram 1024,80,0.336,0.312,26.4,40,40,0.4783,52.162,81.87,83.62,1790.9,
+p2_ctx2500_cache2048_cap10_r1_k4_fifo_capped,fifo_capped,4,-c 16384 -np 4 --cache-ram 2048,80,0.04,0.0,6.6,40,40,0.5647,42.983,68.639,70.84,2790.5,
+p2_ctx2500_cache2048_cap16_r1_k4_fifo_capped,fifo_capped,4,-c 16384 -np 4 --cache-ram 2048,80,0.162,0.125,15.9,40,40,0.5366,52.178,74.507,74.54,2845.4,
+p2_ctx2500_cache2048_cap6_r1_k4_fifo_capped,fifo_capped,4,-c 16384 -np 4 --cache-ram 2048,80,0.04,0.0,9.5,40,40,0.5005,46.077,77.734,79.92,2798.8,
+p2_ctx2500_cache2048_r1_k4_memaware,memaware,4,-c 16384 -np 4 --cache-ram 2048,80,0.137,0.1,15.9,40,40,0.5459,51.014,73.092,73.28,2830.5,
