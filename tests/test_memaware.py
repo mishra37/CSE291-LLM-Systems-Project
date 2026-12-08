@@ -45,13 +45,13 @@ def make(name, **kw):
 
 class MemAwareTests(unittest.IsolatedAsyncioTestCase):
     async def test_budget_limits_in_progress_agents(self):
-        # 1 GiB cache = 18,724 tokens, 0.9 safety -> 16,851 tokens -> 5 agents of 3,000; GPU slots not counted
+        # 1 GiB cache = 18,724 tokens -> 6 agents of 3,000; GPU slots not counted
         sched = make("memaware", gpu_kv_tokens=16384, cache_ram_mib=1024)
-        self.assertEqual(sched.budget_tokens, int(2**30 / KV_BYTES_PER_TOKEN * 0.9))
+        self.assertEqual(sched.budget_tokens, int(2**30 / KV_BYTES_PER_TOKEN))
         state = await drive(sched, [agent(i) for i in range(30)])
-        self.assertEqual(state["peak"], 5)
+        self.assertEqual(state["peak"], 6)
         self.assertEqual(sched.stats()["admissions"], 30)
-        self.assertEqual(sched.stats()["peak_active"], 5)
+        self.assertEqual(sched.stats()["peak_active"], 6)
 
     async def test_large_budget_admits_everyone(self):
         sched = make("memaware", gpu_kv_tokens=16384, cache_ram_mib=8192)

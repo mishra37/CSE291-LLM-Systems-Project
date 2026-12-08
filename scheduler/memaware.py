@@ -13,6 +13,7 @@ GPU slots are not counted: with request-level dispatch a paused agent's slot is 
 next request, so only the RAM cache retains paused contexts. (A first version that also
 counted the slots admitted ~10 agents at 1 GiB and still recomputed 34% of agent context;
 the best fixed cap there was 6. results/raw/p2_ctx2500_*)
+safety=1.0 was chosen on that development workload (0.9 admitted 5 at 1 GiB, best was 6).
 Each agent is charged its estimated peak context (est_peak_context). Agents are admitted in
 arrival order (no overtaking, so large agents are not starved). One agent is always admitted
 when none are active. Single-step tasks never pause, so they bypass the cap.
@@ -95,7 +96,7 @@ class MemoryAwareScheduler(CappedRequestScheduler):
     """Cap in-progress agents by estimated KV tokens against GPU slots + host-RAM cache."""
     name = "memaware"
 
-    def __init__(self, k, client, clock, gpu_kv_tokens=None, cache_ram_mib=0, safety=0.9,
+    def __init__(self, k, client, clock, gpu_kv_tokens=None, cache_ram_mib=0, safety=1.0,
                  kv_bytes_per_token=KV_BYTES_PER_TOKEN, **_):
         super().__init__(k, client, clock)
         if gpu_kv_tokens is None:
