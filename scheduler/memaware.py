@@ -7,8 +7,12 @@ while a cache that holds all of them recomputes 4% and finishes 53% more tasks/s
 
 Policy: dispatch individual requests in FIFO order on K workers (slots are released during
 tool waits, as in fifo_request), but admit a multi-step agent only while the estimated KV of
-all in-progress agents fits in the retainable memory:
-    budget_tokens = (GPU KV tokens across slots + cache_ram_bytes / kv_bytes_per_token) * safety
+all in-progress agents fits in the host-RAM prompt cache:
+    budget_tokens = cache_ram_bytes / kv_bytes_per_token * safety
+GPU slots are not counted: with request-level dispatch a paused agent's slot is reused by the
+next request, so only the RAM cache retains paused contexts. (A first version that also
+counted the slots admitted ~10 agents at 1 GiB and still recomputed 34% of agent context;
+the best fixed cap there was 6. results/raw/p2_ctx2500_*)
 Each agent is charged its estimated peak context (est_peak_context). Agents are admitted in
 arrival order (no overtaking, so large agents are not starved). One agent is always admitted
 when none are active. Single-step tasks never pause, so they bypass the cap.
@@ -97,7 +101,8 @@ class MemoryAwareScheduler(CappedRequestScheduler):
         if gpu_kv_tokens is None:
             raise ValueError("memaware needs the server's total KV tokens (n_ctx x slots)")
         self.cache_ram_mib = cache_ram_mib
-        self.budget_tokens = int((gpu_kv_tokens + cache_ram_mib * 2**20 / kv_bytes_per_token) * safety)
+        self.gpu_kv_tokens = gpu_kv_tokens  # recorded only
+        self.budget_tokens = int(cache_ram_mib * 2**20 / kv_bytes_per_token * safety)
 
     def charge(self, task):
         return int(task.get("est_peak_context") or DEFAULT_TASK_TOKENS)

@@ -45,13 +45,13 @@ def make(name, **kw):
 
 class MemAwareTests(unittest.IsolatedAsyncioTestCase):
     async def test_budget_limits_in_progress_agents(self):
-        # 16,384 GPU tokens + 1 GiB cache (18,724 tokens), 0.9 safety -> 31,597 tokens -> 10 agents of 3,000
+        # 1 GiB cache = 18,724 tokens, 0.9 safety -> 16,851 tokens -> 5 agents of 3,000; GPU slots not counted
         sched = make("memaware", gpu_kv_tokens=16384, cache_ram_mib=1024)
-        self.assertEqual(sched.budget_tokens, int((16384 + 2**30 / KV_BYTES_PER_TOKEN) * 0.9))
+        self.assertEqual(sched.budget_tokens, int(2**30 / KV_BYTES_PER_TOKEN * 0.9))
         state = await drive(sched, [agent(i) for i in range(30)])
-        self.assertEqual(state["peak"], 10)
+        self.assertEqual(state["peak"], 5)
         self.assertEqual(sched.stats()["admissions"], 30)
-        self.assertEqual(sched.stats()["peak_active"], 10)
+        self.assertEqual(sched.stats()["peak_active"], 5)
 
     async def test_large_budget_admits_everyone(self):
         sched = make("memaware", gpu_kv_tokens=16384, cache_ram_mib=8192)
@@ -60,7 +60,7 @@ class MemAwareTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_admission_is_fifo_without_overtaking(self):
         # a big agent at the head blocks smaller ones behind it, so it cannot starve
-        sched = make("memaware", gpu_kv_tokens=4000, cache_ram_mib=0, safety=1.0)
+        sched = make("memaware", gpu_kv_tokens=16384, cache_ram_mib=4000 * KV_BYTES_PER_TOKEN / 2**20, safety=1.0)
         tasks = [agent(0, 3000), agent(1, 3500), agent(2, 500)]
         state = await drive(sched, tasks)
         self.assertEqual(state["order"], ["a0", "a1", "a2"])
