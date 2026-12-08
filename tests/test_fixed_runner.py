@@ -22,7 +22,7 @@ class FixedRunnerTests(unittest.IsolatedAsyncioTestCase):
         self.payloads = []
         self.mode = 'ok'
         async def props(request):
-            return web.json_response({'total_slots': 4})
+            return web.json_response({'total_slots': 4, 'default_generation_settings': {'n_ctx': 4096}})
         async def metrics(request):
             return web.Response(text='')
         async def completion(request):
@@ -51,7 +51,7 @@ class FixedRunnerTests(unittest.IsolatedAsyncioTestCase):
         await self.server.cleanup()
 
     async def test_all_80_through_both_fifos_over_http(self):
-        for policy in ('fifo_request', 'fifo_task'):
+        for policy in ('fifo_request', 'fifo_task', 'fifo_capped', 'memaware'):
             self.payloads.clear()
             with tempfile.TemporaryDirectory() as directory:
                 args = argparse.Namespace(workload=str(ROOT / 'workloads/tasks/v1'), arrival='batch',
@@ -70,7 +70,11 @@ class FixedRunnerTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(len(read('tools.jsonl')), 172)
                 self.assertTrue(all(p['ignore_eos'] is False for p in self.payloads))
                 self.assertTrue(all(p['temperature'] == 0 for p in self.payloads))
-                self.assertEqual({p['id_slot'] for p in self.payloads}, {-1} if policy == 'fifo_request' else {0, 1, 2, 3})
+                self.assertEqual({p['id_slot'] for p in self.payloads}, {0, 1, 2, 3} if policy == 'fifo_task' else {-1})
+                if policy in ('fifo_capped', 'memaware'):
+                    stats = json.loads((out / 'summary.json').read_text())['scheduler']
+                    self.assertEqual(stats['admissions'], 40)  # the 40 multistep agents
+                    self.assertTrue((out / 'admissions.csv').exists())
                 responses = read('responses.jsonl')
                 sales = [r for r in responses if r['task_id'] == 'multistep-sales-v1-001']
                 self.assertNotIn('gross_sales_usd', sales[0]['prompt'])

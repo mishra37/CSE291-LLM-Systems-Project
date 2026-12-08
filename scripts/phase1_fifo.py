@@ -45,7 +45,7 @@ def run(args):
         raise ValueError("Tool delay must be nonnegative")
     if args.port < 1 or args.port > 65535:
         raise ValueError("Invalid port")
-    runs = plan(args.prefix, args.k, args.repeats, ("fifo_request", "fifo_task"))
+    runs = plan(args.prefix, args.k, args.repeats, tuple(getattr(args, "policies", None) or ("fifo_request", "fifo_task")))
     existing = [name for name, *_ in runs if (Path(args.out_dir) / name).exists()]
     if existing:
         raise FileExistsError(f"Run outputs already exist: {', '.join(existing)}")
@@ -71,13 +71,16 @@ def run(args):
         cmd = [sys.executable, "-m", "runner.run", "--workload", str(workload),
                "--sched", policy, "-k", str(k), "--name", name, "--out-dir", args.out_dir,
                "--arrival", args.arrival, "--rate", str(args.rate), "--sample-ms", str(args.sample_ms),
-               "--url", f"http://127.0.0.1:{args.port}", "--server-args", server_flags]
+               "--url", f"http://127.0.0.1:{args.port}", "--server-args", server_flags,
+               "--cache-ram-mib", str(args.cache_ram)]
+        if getattr(args, "max_active", None) is not None:
+            cmd += ["--max-active", str(args.max_active)]
         if args.tool_delay is not None:
             cmd += ["--tool-delay", str(args.tool_delay)]
         subprocess.run(cmd, check=True)
         out = Path(args.out_dir) / name
         (out / "deployment.json").write_text(json.dumps({
-            "experiment": args.prefix, "repeat": rep, "policy": policy, "k": k,
+            "experiment": args.prefix, "repeat": rep, "policy": policy, "k": k, "max_active": getattr(args, "max_active", None),
             "np": args.np, "ctx": args.ctx, "cache_ram_mib": args.cache_ram,
             "arrival": args.arrival, "rate": args.rate, "tool_delay_override_s": args.tool_delay,
             "workload_sha256": digest, "model_sha256": model_digest,
@@ -105,6 +108,8 @@ def main():
     ap.add_argument("--out-dir", default="results/raw")
     ap.add_argument("--llama-root", default="~/llmsys/llama.cpp")
     ap.add_argument("--model", default="~/llmsys/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf")
+    ap.add_argument("--policies", nargs="+", default=["fifo_request", "fifo_task"])
+    ap.add_argument("--max-active", type=int, help="fifo_capped: fixed cap on in-progress agents")
     ap.add_argument("--dry-run", action="store_true")
     run(ap.parse_args())
 

@@ -18,7 +18,7 @@ class FifoRequestScheduler:
     """
     name = "fifo_request"
 
-    def __init__(self, k, client, clock):
+    def __init__(self, k, client, clock, **_):
         self.k, self.client, self.clock = k, client, clock
         self.queue = asyncio.Queue()
         self.workers = []
@@ -56,7 +56,7 @@ class FifoTaskScheduler:
     """
     name = "fifo_task"
 
-    def __init__(self, k, client, clock):
+    def __init__(self, k, client, clock, **_):
         self.k, self.client, self.clock = k, client, clock
         self.free_slots = asyncio.Queue()  # asyncio.Queue serves waiting getters in FIFO order
 

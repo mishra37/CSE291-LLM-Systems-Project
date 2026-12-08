@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 
 from runner.llama_client import LlamaClient, chatml
-from scheduler.fifo import SCHEDULERS
+from scheduler import SCHEDULERS
 from runner.fixed import load_tasks, evaluate
 
 
@@ -234,7 +234,11 @@ async def main(args):
 
         t0 = time.monotonic()
         clock = lambda: time.monotonic() - t0
-        sched = SCHEDULERS[args.sched](args.k, client, clock)
+        slot_ctx = props.get("default_generation_settings", {}).get("n_ctx")
+        sched = SCHEDULERS[args.sched](
+            args.k, client, clock, max_active=getattr(args, "max_active", None),
+            cache_ram_mib=getattr(args, "cache_ram_mib", 0),
+            gpu_kv_tokens=slot_ctx * n_slots if slot_ctx and n_slots else None)
         await sched.start()
         sampler = MemorySampler(clock, args.sample_ms / 1000)
         sampler.start()
@@ -279,6 +283,9 @@ async def main(args):
     quality = evaluate(records, predictions)
     write_jsonl(out / "quality.jsonl", quality)
     summary = summarize(req_rows, task_rows, sampler.rows, makespan)
+    if hasattr(sched, "stats"):
+        summary["scheduler"] = sched.stats()
+        write_csv(out / "admissions.csv", sched.decisions)
     summary["quality"] = {"offered": len(quality), "correct": sum(r["correct"] is True for r in quality),
                           "pending_judgment": sum(r["correct"] is None for r in quality)}
     (out / "config.json").write_text(json.dumps(config, indent=2))
@@ -300,6 +307,8 @@ if __name__ == "__main__":
     ap.add_argument("--name", required=True, help="run name (output subdirectory)")
     ap.add_argument("--sched", choices=sorted(SCHEDULERS), default="fifo_request")
     ap.add_argument("-k", type=int, default=4, help="fixed concurrency")
+    ap.add_argument("--max-active", type=int, help="fifo_capped: fixed cap on in-progress multi-step agents")
+    ap.add_argument("--cache-ram-mib", type=int, default=0, help="memaware: server --cache-ram budget (MiB)")
     ap.add_argument("--url", default="http://127.0.0.1:8080")
     ap.add_argument("--server-args", default="", help="llama-server flags used for this run (recorded only)")
     ap.add_argument("--req-timeout", type=float, default=300)
