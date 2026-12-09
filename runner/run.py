@@ -110,7 +110,7 @@ async def run_task(task, sched, clock, req_rows, task_rows, predictions=None, re
             generation = {k: step.get(k, task.get("generation", {}).get(k, default))
                           for k, default in (("ignore_eos", True), ("temperature", 0.0))}
             req = {"prompt": chatml(task["system"], messages), "max_tokens": step["max_tokens"],
-                   "generation": generation}
+                   "generation": generation, "task_id": task["task_id"], "step": i}
             res = await sched.request(req, ticket)
             task_responses.append(res)
             responses.append({"task_id": task["task_id"], "step": i, "prompt": req["prompt"],
@@ -238,6 +238,7 @@ async def main(args):
         sched = SCHEDULERS[args.sched](
             args.k, client, clock, max_active=getattr(args, "max_active", None),
             cache_ram_mib=getattr(args, "cache_ram_mib", 0),
+            aging_s=getattr(args, "aging_s", 2.0),
             gpu_kv_tokens=slot_ctx * n_slots if slot_ctx and n_slots else None)
         await sched.start()
         sampler = MemorySampler(clock, args.sample_ms / 1000)
@@ -286,6 +287,8 @@ async def main(args):
     if hasattr(sched, "stats"):
         summary["scheduler"] = sched.stats()
         write_csv(out / "admissions.csv", sched.decisions)
+    if hasattr(sched, "dispatch_decisions"):
+        write_csv(out / "dispatches.csv", sched.dispatch_decisions)
     summary["quality"] = {"offered": len(quality), "correct": sum(r["correct"] is True for r in quality),
                           "pending_judgment": sum(r["correct"] is None for r in quality)}
     (out / "config.json").write_text(json.dumps(config, indent=2))
@@ -308,6 +311,7 @@ if __name__ == "__main__":
     ap.add_argument("--sched", choices=sorted(SCHEDULERS), default="fifo_request")
     ap.add_argument("-k", type=int, default=4, help="fixed concurrency")
     ap.add_argument("--max-active", type=int, help="fifo_capped: fixed cap on in-progress multi-step agents")
+    ap.add_argument("--aging-s", type=float, default=2.0, help="resume_priority_aging: ready-queue age threshold in seconds; 0 gives FIFO dispatch")
     ap.add_argument("--cache-ram-mib", type=int, default=0, help="memaware: server --cache-ram budget (MiB)")
     ap.add_argument("--url", default="http://127.0.0.1:8080")
     ap.add_argument("--server-args", default="", help="llama-server flags used for this run (recorded only)")

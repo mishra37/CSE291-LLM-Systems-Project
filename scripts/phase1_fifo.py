@@ -75,6 +75,7 @@ def run(args):
                "--cache-ram-mib", str(args.cache_ram)]
         if getattr(args, "max_active", None) is not None:
             cmd += ["--max-active", str(args.max_active)]
+        cmd += ["--aging-s", str(getattr(args, "aging_s", 2.0))]
         if args.tool_delay is not None:
             cmd += ["--tool-delay", str(args.tool_delay)]
         subprocess.run(cmd, check=True)
@@ -82,6 +83,7 @@ def run(args):
         (out / "deployment.json").write_text(json.dumps({
             "experiment": args.prefix, "repeat": rep, "policy": policy, "k": k, "max_active": getattr(args, "max_active", None),
             "np": args.np, "ctx": args.ctx, "cache_ram_mib": args.cache_ram,
+            "aging_s": getattr(args, "aging_s", 2.0) if policy == "resume_priority_aging" else None,
             "arrival": args.arrival, "rate": args.rate, "tool_delay_override_s": args.tool_delay,
             "workload_sha256": digest, "model_sha256": model_digest,
             "llama_commit": revision, "source_commit": source_revision,
@@ -110,6 +112,7 @@ def main():
     ap.add_argument("--model", default="~/llmsys/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf")
     ap.add_argument("--policies", nargs="+", default=["fifo_request", "fifo_task"])
     ap.add_argument("--max-active", type=int, help="fifo_capped: fixed cap on in-progress agents")
+    ap.add_argument("--aging-s", type=float, default=2.0)
     ap.add_argument("--dry-run", action="store_true")
     run(ap.parse_args())
 

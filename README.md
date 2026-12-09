@@ -21,6 +21,7 @@ workloads/tasks/v2/ ──> runner/fixed.py ──> runner/run.py
 | [setup/](setup/) | Build llama.cpp with CUDA, download the GGUF model, create a Python environment, launch and smoke-test the server. |
 | [workloads/](workloads/) | Store versioned task definitions, fixture data, builders, validators, and the fixed experiment selection. |
 | [scheduler/fifo.py](scheduler/fifo.py) | Implement the two FIFO policies with a concurrency limit `K`. |
+| [scheduler/resume_priority.py](scheduler/resume_priority.py) | Phase 2 returning-step priority, with an optional aging rule and matched fixed admission cap. See the [policy guide](docs/resume_priority.md). |
 | [runner/](runner/) | Load tasks, schedule arrivals and model calls, execute scripted local tools, stream responses, and record timing, memory, and outputs. |
 | [evaluation/](evaluation/) | Score QA and final JSON answers; measure writing length while leaving semantic writing quality for review. |
 | [scripts/phase1_fifo.py](scripts/phase1_fifo.py) | Run paired FIFO comparisons, restarting the server before **every** run and recording deployment checksums. |

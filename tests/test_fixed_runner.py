@@ -51,7 +51,8 @@ class FixedRunnerTests(unittest.IsolatedAsyncioTestCase):
         await self.server.cleanup()
 
     async def test_all_80_through_both_fifos_over_http(self):
-        for policy in ('fifo_request', 'fifo_task', 'fifo_capped', 'memaware'):
+        for policy in ('fifo_request', 'fifo_task', 'fifo_capped', 'memaware',
+                       'resume_priority', 'resume_priority_aging'):
             self.payloads.clear()
             with tempfile.TemporaryDirectory() as directory:
                 args = argparse.Namespace(workload=str(ROOT / 'workloads/tasks/v1'), arrival='batch',
@@ -76,6 +77,12 @@ class FixedRunnerTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(stats['admissions'], 40)  # the 40 multistep agents
                     self.assertTrue((out / 'admissions.csv').exists())
                 responses = read('responses.jsonl')
+                if policy.startswith('resume_priority'):
+                    import csv
+                    with (out / 'dispatches.csv').open(newline='') as source:
+                        decisions = list(csv.DictReader(source))
+                    self.assertEqual(len(decisions), 252)
+                    self.assertEqual(sum(int(d['step']) > 0 for d in decisions), 172)
                 sales = [r for r in responses if r['task_id'] == 'multistep-sales-v1-001']
                 self.assertNotIn('gross_sales_usd', sales[0]['prompt'])
                 self.assertIn('test reply', sales[1]['prompt'])
