@@ -143,8 +143,13 @@ def main():
     ap.add_argument("--raw", default="results/raw")
     ap.add_argument("--prefix", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--policies", nargs="+", default=["fifo_request", "fifo_task"],
+                    help="Exact policy set required in every repeat/K pair")
     args = ap.parse_args()
-    paths = sorted(path for path in Path(args.raw).glob(f"{args.prefix}_r*_k*_fifo_*") if path.is_dir())
+    if len(set(args.policies)) != len(args.policies):
+        raise ValueError("Policies must be unique")
+    paths = sorted({path for policy in args.policies
+                    for path in Path(args.raw).glob(f"{args.prefix}_r*_k*_{policy}") if path.is_dir()})
     if not paths:
         raise SystemExit("No phase1_fifo runs found")
     for path in paths:
@@ -162,8 +167,8 @@ def main():
     for row in run_rows:
         pairs[(row["repeat"], row["k"])].add(row["policy"])
     for key, policies in pairs.items():
-        if policies != {"fifo_request", "fifo_task"}:
-            raise ValueError(f"Missing paired FIFO run for repeat/K {key}: {sorted(policies)}")
+        if policies != set(args.policies):
+            raise ValueError(f"Missing paired policy run for repeat/K {key}: {sorted(policies)}")
     repetitions_by_k = defaultdict(set)
     for repeat, k in pairs:
         repetitions_by_k[k].add(repeat)

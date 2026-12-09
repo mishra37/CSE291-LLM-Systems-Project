@@ -64,6 +64,15 @@ and the same `--max-active` value selected on development workloads. Freeze K,
 cap, and aging threshold before evaluation. Do not reuse the threshold-tuning
 workloads to claim held-out performance.
 
+Aggregate the completed pilot, explicitly requiring all four policies:
+
+```bash
+$PY -m analysis.phase1_report --prefix resume_pilot --out results/resume_pilot \
+  --policies fifo_request fifo_task resume_priority resume_priority_aging
+```
+
+The default reporting policy set remains the two FIFOs for reproducing Phase 1.
+
 ## Measurements
 
 Existing `requests.csv` records each task ID, step, queue time, generated and
