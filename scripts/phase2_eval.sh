@@ -10,6 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PY:-$HOME/llmsys/venv/bin/python}"
 REPS="${REPS:-1}"
+TAG="${TAG:-e}"   # run-name prefix; use a new one per platform (e = DataHub dev, f = AWS final)
 CACHES="${CACHES:-1024 2048}"
 G=workloads/generated
 declare -A CAP=([1024]=6 [2048]=10)
@@ -28,8 +29,8 @@ go() {  # go <prefix> <workload> <cache> [extra args]
 cell() {  # cell <name> <workload> [arrival args]
   local name=$1 workload=$2; shift 2
   for C in $CACHES; do
-    go "e_${name}_cache${C}"        "$workload" "$C" --policies fifo_request fifo_task memaware "$@"
-    go "e_${name}_cache${C}_capped" "$workload" "$C" --policies fifo_capped --max-active "${CAP[$C]}" "$@"
+    go "${TAG}_${name}_cache${C}"        "$workload" "$C" --policies fifo_request fifo_task memaware "$@"
+    go "${TAG}_${name}_cache${C}_capped" "$workload" "$C" --policies fifo_capped --max-active "${CAP[$C]}" "$@"
   done
 }
 
@@ -38,5 +39,5 @@ cell ctx1500  $G/phase1_context_1500.jsonl
 cell mix60    $G/validation_v2_60.jsonl                   # real QA/writing/agent mix, quality-scored
 cell mix60r05 $G/validation_v2_60.jsonl --arrival steady --rate 0.5   # light load: little benefit expected
 
-mkdir -p results/phase2_eval
-"$PY" -m analysis.cache_pressure results/raw/e_* --out results/phase2_eval/summary.csv
+mkdir -p "results/phase2_eval_${TAG}"
+"$PY" -m analysis.cache_pressure results/raw/${TAG}_* --out "results/phase2_eval_${TAG}/summary.csv"
