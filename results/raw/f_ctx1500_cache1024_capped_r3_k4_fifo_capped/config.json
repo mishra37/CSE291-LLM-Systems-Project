@@ -1,0 +1,29 @@
+{
+  "args": {
+    "workload": "workloads/generated/phase1_context_1500.jsonl",
+    "arrival": "batch",
+    "rate": 1.0,
+    "tool_delay": null,
+    "name": "f_ctx1500_cache1024_capped_r3_k4_fifo_capped",
+    "sched": "fifo_capped",
+    "k": 4,
+    "max_active": 6,
+    "cache_ram_mib": 1024,
+    "url": "http://127.0.0.1:8080",
+    "server_args": "-c 16384 -np 4 --cache-ram 1024",
+    "req_timeout": 300,
+    "max_tasks": null,
+    "sample_ms": 100,
+    "no_warmup": false,
+    "out_dir": "results/raw"
+  },
+  "host": "ip-172-31-38-201.us-west-2.compute.internal",
+  "git_commit": "03fc10d37f5081302bfe1fde4e82010489caa0de",
+  "started": "2026-12-09T22:28:25",
+  "server": {
+    "total_slots": 4,
+    "model_path": "/home/ec2-user/llmsys/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+    "n_ctx": 4096
+  },
+  "workload_meta": null
+}

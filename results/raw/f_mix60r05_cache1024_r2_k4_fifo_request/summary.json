@@ -1,0 +1,61 @@
+{
+  "tasks": 60,
+  "completed": 60,
+  "failed": {},
+  "failure_rate": 0.0,
+  "task_latency_s": {
+    "p50": 45.023,
+    "p95": 117.414,
+    "p99": 126.384
+  },
+  "request_queue_s": {
+    "p50": 11.053,
+    "p95": 18.241
+  },
+  "ttft_s": {
+    "p50": 0.165,
+    "p95": 0.583
+  },
+  "makespan_s": 213.29,
+  "throughput_tasks_per_s": 0.2813,
+  "throughput_gen_tok_per_s": 98.23,
+  "prefix_cache_hit_ratio": 0.6193,
+  "short_outputs": 0,
+  "peak_gpu_mem_mb": 5916.9,
+  "peak_server_rss_mb": 1977.8,
+  "by_type": {
+    "long_context": {
+      "n": 10,
+      "completed": 10,
+      "p50_s": 1.057,
+      "p95_s": 1.371,
+      "queue_p50_s": 0.0
+    },
+    "long_gen": {
+      "n": 10,
+      "completed": 10,
+      "p50_s": 23.881,
+      "p95_s": 35.914,
+      "queue_p50_s": 2.527
+    },
+    "multistep": {
+      "n": 30,
+      "completed": 30,
+      "p50_s": 84.721,
+      "p95_s": 124.984,
+      "queue_p50_s": 59.4
+    },
+    "short_qa": {
+      "n": 10,
+      "completed": 10,
+      "p50_s": 0.127,
+      "p95_s": 0.15,
+      "queue_p50_s": 0.0
+    }
+  },
+  "quality": {
+    "offered": 60,
+    "correct": 31,
+    "pending_judgment": 10
+  }
+}
