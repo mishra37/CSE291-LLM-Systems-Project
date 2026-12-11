@@ -1,0 +1,14 @@
+{
+  "run": "results/raw/e_mix60_cache1024_capped_r1_k4_fifo_capped",
+  "judge_model": "api-deepseek-4.1-flash",
+  "prompt_version": "writing-judge-v2",
+  "offered": 10,
+  "judged": 10,
+  "pending": 0,
+  "execution_failed": 0,
+  "passed": 1,
+  "pass_rate_all_offered": 0.1,
+  "mean_total": 11.4,
+  "semantic_ok_ignoring_length": 4,
+  "word_range_ok": 4
+}
