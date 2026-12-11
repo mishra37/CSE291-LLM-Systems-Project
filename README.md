@@ -1,6 +1,6 @@
 # Memory-aware agent serving
 
-This CSE291A project studies how to schedule agent workloads on a memory-limited local LLM server. An agent can make several model requests, pause for tool results, and return with a larger conversation. Phase 1 implements and measures two fixed-concurrency FIFO baselines. Phase 2 adds a memory-aware admission policy (`memaware`) that limits how many agents are in progress so their paused KV caches fit in llama.cpp's host-RAM prompt cache; see [Phase 2](#phase-2-memory-aware-admission).
+This CSE291A project studies how to schedule agent workloads on a memory-limited local LLM server. An agent can make several model requests, pause for tool results, and return with a larger conversation. Phase 1 implements and measures two fixed-concurrency FIFO baselines. Phase 2 tests four scheduling mechanisms motivated by Phase 1: memory-aware admission (`memaware`, which limits in-progress agents so their paused KV caches fit in llama.cpp's host-RAM prompt cache), adaptive slot retention, bounded resume priority, and prefix-aware slot placement; see [Phase 2](#phase-2-scheduling-experiments).
 
 The main experiment runs **Qwen2.5-7B-Instruct Q4_K_M through llama.cpp** on one GPU host. Inference uses the local `llama-server` HTTP endpoint; the UCSD/OpenAI-compatible API is not part of the measured serving path.
 
@@ -29,11 +29,12 @@ workloads/tasks/v2/ ──> runner/fixed.py ──> runner/run.py
 | [scripts/pressure_check.sh](scripts/pressure_check.sh), [phase2_check.sh](scripts/phase2_check.sh), [phase2_eval.sh](scripts/phase2_eval.sh), [phase2_final.sh](scripts/phase2_final.sh) | Phase 2: find where the RAM cache thrashes, tune fixed caps on the development workload, evaluate on held-out workloads, and run the final 3-repeat set. |
 | [analysis/](analysis/) | Validate raw runs, aggregate metrics by run and task family, and generate curves. `cache_pressure.py` measures how much agent context is recomputed after tool calls; `phase2_report.py` builds the Phase 2 tables and figures. |
 | [tests/](tests/) | Check task data, scoring, runner behavior, and scheduler integration. |
-| [results/](results/) | Raw run artifacts and generated reports. |
+| [results/](results/) | Raw run artifacts and generated reports. Phase 2 memory-aware admission: `results/phase2_final/` (tables and figures), `results/raw/{fdev,f}_*` (final AWS runs), `results/raw/{pressure,p2,p2v2,e}_*` (DataHub development runs). |
+| [docs/](docs/) | Phase 1 protocol, matrix and results; Phase 2 [KV cost notes](docs/phase2_kv_costs.md) and [retention, resume-priority and placement experiments](docs/phase2_experiment.md). |
 
 ### What each policy schedules
 
-Both policies serve eligible work in arrival order. `K` limits simultaneous work at the scheduler; `NP` is llama.cpp's server slot count, so use `NP >= K`.
+Every policy serves eligible work in arrival order. `K` limits simultaneous work at the scheduler; `NP` is llama.cpp's server slot count, so use `NP >= K`.
 
 | Policy | Queue unit | During a tool wait | Returning model step |
 |---|---|---|---|
@@ -136,13 +137,26 @@ Each run creates `results/raw/<run-name>/`. The timing window covers the offered
 
 The report scripts produce `runs.csv`, `types.csv`, `repetitions.csv`, and plots. Check completion and failure counts alongside latency and throughput; inspect generated-token counts, truncations, and per-family queue tails before comparing policies. Automatic correctness covers QA and multistep JSON. Writing length is checked automatically; semantic writing quality needs separate review. Full definitions and limits are in [the Phase 1 protocol](docs/phase1_protocol.md).
 
-## Phase 2: memory-aware admission
+## Phase 2: scheduling experiments
 
-### The bottleneck
+Each experiment changes one scheduling decision and compares it with Request FIFO and Task FIFO:
+
+| Experiment | Decision it changes | Main finding | Details |
+|---|---|---|---|
+| **1. Memory-aware admission** (`memaware`) | How many agents are in progress at once | When agent contexts exceed the RAM cache, 25–54% more tasks/s than request FIFO and up to 11% more than a tuned fixed cap; 3–9% slower when everything already fits | [Below](#1-memory-aware-admission) |
+| 2. Adaptive slot retention | Whether an agent keeps its GPU slot during a tool wait | Matches the better FIFO in most cells (e.g. 0.410 vs 0.409 Task FIFO, long context and short wait); up to +81% over request FIFO at K=4 on a mixed burst; loses at K=16 on the mixed burst | [docs/phase2_experiment.md](docs/phase2_experiment.md) |
+| 3. Bounded resume priority | Which ready request runs next | No throughput gain over adaptive retention (e.g. 0.307 → 0.306); kept as a fairness check | [docs/phase2_experiment.md](docs/phase2_experiment.md#bounded-resume-priority) |
+| 4. Prefix-aware slot placement | Which slot a new task uses | Scored placement chose the same slot as first-free in every dispatch; differences are run-to-run noise | [docs/phase2_experiment.md](docs/phase2_experiment.md#prefix-aware-slot-placement) |
+
+Experiments 2–4 used their own workloads and server settings (cache off or 512 MiB, K from 1 to 16, 4 or 16 slots), so their numbers cannot be compared directly with experiment 1. Their driver scripts (`scripts/phase2_retention.py`, `phase2_full.py`, `phase2_concurrency.py`, `phase2_resume.py`, `phase2_prefix_placement.py`) are described in [docs/phase2_experiment.md](docs/phase2_experiment.md) and are not yet on `main`.
+
+### 1. Memory-aware admission
+
+#### The bottleneck
 
 In request FIFO, an agent gives up its GPU slot while it waits for a tool, and llama.cpp saves its context to the host-RAM prompt cache (`--cache-ram`). Restoring a context from RAM costs about 0.04 ms per token; recomputing it costs about 0.33 ms per token ([KV cost notes](docs/phase2_kv_costs.md)). The cache only helps if a context is still there when its agent returns. With 40 agents whose contexts reach about 3,100 tokens and a 1–2 GiB cache, every new context evicted an older one: 99% of agent context was recomputed. With an 8 GiB cache that held all of them, 4% was recomputed and throughput rose 53% ([pressure check](results/pressure_check/summary.csv)).
 
-### The policy
+#### The policy
 
 `memaware` limits the number of in-progress agents so their saved contexts fit in the cache:
 
@@ -161,7 +175,7 @@ Example: a 1 GiB cache holds about 18,700 tokens, and each agent in the 2,500-to
 
 The per-agent estimate (`est_peak_context`) overshoots the real context by about 1.2×, which matches the cache's measured per-context overhead, so no extra safety margin is applied (margin 1.0, chosen on the development workload). Each admission decision takes about 5 µs.
 
-### Results
+#### Results
 
 AWS g6.xlarge (NVIDIA L4), K=4 on 4 server slots, mean of 3 runs, completed tasks per second. The fixed cap was tuned on the development workload and then frozen: 6 at 1 GiB, 10 at 2 GiB. Held-out workloads were not used to design the policy.
 
@@ -188,7 +202,7 @@ The document workloads are `phase1_context_2500`, `_1500` and `_500`: 40 three-s
 
 Figures and full tables: [results/phase2_final/](results/phase2_final/) (`throughput.png`, `p95.png`, `dev_caps.png`, `table.md`, `fairness.csv`). DataHub development runs are under `results/raw/{pressure,p2,p2v2,e}_*`; final AWS runs are under `results/raw/{fdev,f}_*`.
 
-### Reproduce
+#### Reproduce
 
 On a GPU host after setup:
 
@@ -205,6 +219,7 @@ A single run: `python -m scripts.phase1_fifo --workload <jsonl> --prefix <name> 
 ## Documentation and results
 
 - [Phase 2 KV cost notes](docs/phase2_kv_costs.md): keep in GPU vs restore from RAM vs recompute vs SSD, and why SSD is not used.
+- [Phase 2 retention, resume-priority and placement experiments](docs/phase2_experiment.md): rules, run commands and all throughput tables for experiments 2–4.
 - [Phase 2 final results](results/phase2_final/): averaged tables and figures.
 - [Phase 1 protocol](docs/phase1_protocol.md): controlled comparison procedure and metric definitions.
 - [Experiment matrix](docs/phase1_experiment_matrix.md): run configurations and reporting commands.
