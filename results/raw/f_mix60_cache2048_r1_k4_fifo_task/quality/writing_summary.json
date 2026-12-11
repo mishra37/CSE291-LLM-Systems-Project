@@ -1,0 +1,14 @@
+{
+  "run": "results/raw/f_mix60_cache2048_r1_k4_fifo_task",
+  "judge_model": "api-deepseek-4.1-flash",
+  "prompt_version": "writing-judge-v2",
+  "offered": 10,
+  "judged": 10,
+  "pending": 0,
+  "execution_failed": 0,
+  "passed": 0,
+  "pass_rate_all_offered": 0.0,
+  "mean_total": 11.8,
+  "semantic_ok_ignoring_length": 4,
+  "word_range_ok": 3
+}
