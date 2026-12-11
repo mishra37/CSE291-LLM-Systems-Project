@@ -228,16 +228,16 @@ with scored placement.
 | Host-cache pressure | AWS fixed-cache comparison | 2500 tokens, 8 s wait, 2.0 tasks/s, 512 MiB, K=4 | AWS adaptive retention | 0.208 | - | - | 0.201 |
 | Host-cache pressure | Phase 1 cache sweep | Host cache 0 MiB, K=2 | Phase 1 FIFO | 0.150 | 0.166 | - | - |
 | Host-cache pressure | Phase 1 cache sweep | Host cache 8192 MiB, K=2 | Phase 1 FIFO | 0.174 | 0.164 | - | - |
-| Host-cache pressure | DataHub 1 GiB budget | 0.5k-token document agents, 2 s waits, 1 GiB, K=4 | DataHub RAM-budget admission | 0.655 | 0.451 | 0.649 (cap 6) | 0.780 |
-| Host-cache pressure | DataHub 1 GiB budget | 2.5k-token document agents, 2 s waits, 1 GiB (development), K=4 | DataHub RAM-budget admission | 0.361 | 0.374 | 0.505 (cap 6) | 0.458 |
-| Host-cache pressure | DataHub 1 GiB budget | 1.5k-token document agents, 2 s waits, 1 GiB, K=4 | DataHub RAM-budget admission | 0.466 | 0.409 | 0.574 (cap 6) | 0.641 |
-| Host-cache pressure | DataHub 1 GiB budget | Mixed 60 tasks, 0.5 tasks/s, 1 GiB, K=4 | DataHub RAM-budget admission | 0.346 | 0.261 | 0.322 (cap 6) | 0.340 |
-| Host-cache pressure | DataHub 1 GiB budget | Mixed 60 tasks, batch, 1 GiB, K=4 | DataHub RAM-budget admission | 0.445 | 0.303 | 0.394 (cap 6) | 0.426 |
-| Host-cache pressure | DataHub 2 GiB budget | 0.5k-token document agents, 2 s waits, 2 GiB, K=4 | DataHub RAM-budget admission | 0.819 | 0.451 | 0.799 (cap 10) | 0.791 |
-| Host-cache pressure | DataHub 2 GiB budget | 2.5k-token document agents, 2 s waits, 2 GiB (development), K=4 | DataHub RAM-budget admission | 0.361 | 0.374 | 0.565 (cap 10) | 0.565 |
-| Host-cache pressure | DataHub 2 GiB budget | 1.5k-token document agents, 2 s waits, 2 GiB, K=4 | DataHub RAM-budget admission | 0.467 | 0.409 | 0.669 (cap 10) | 0.661 |
-| Host-cache pressure | DataHub 2 GiB budget | Mixed 60 tasks, 0.5 tasks/s, 2 GiB, K=4 | DataHub RAM-budget admission | 0.346 | 0.261 | 0.339 (cap 10) | 0.345 |
-| Host-cache pressure | DataHub 2 GiB budget | Mixed 60 tasks, batch, 2 GiB, K=4 | DataHub RAM-budget admission | 0.458 | 0.300 | 0.419 (cap 10) | 0.424 |
+| Host-cache pressure | AWS RAM-budget admission | 2.5k-token document agents, 2 s waits, 1 GiB (development), K=4 | AWS RAM-budget admission | 0.250 | 0.301 | 0.372 (cap 6) | 0.386 |
+| Host-cache pressure | AWS RAM-budget admission | 2.5k-token document agents, 2 s waits, 2 GiB (development), K=4 | AWS RAM-budget admission | 0.253 | 0.298 | 0.408 (cap 16) | 0.413 |
+| Host-cache pressure | AWS RAM-budget admission | 1.5k-token document agents, 2 s waits, 1 GiB, K=4 | AWS RAM-budget admission | 0.321 | 0.339 | 0.439 (cap 6) | 0.487 |
+| Host-cache pressure | AWS RAM-budget admission | 1.5k-token document agents, 2 s waits, 2 GiB, K=4 | AWS RAM-budget admission | 0.325 | 0.338 | 0.473 (cap 10) | 0.479 |
+| Host-cache pressure | AWS RAM-budget admission | 0.5k-token document agents, 2 s waits, 1 GiB, K=4 | AWS RAM-budget admission | 0.452 | 0.385 | 0.527 (cap 6) | 0.566 |
+| Host-cache pressure | AWS RAM-budget admission | 0.5k-token document agents, 2 s waits, 2 GiB, K=4 | AWS RAM-budget admission | 0.600 | 0.377 | 0.574 (cap 10) | 0.572 |
+| Host-cache pressure | AWS RAM-budget admission | Mixed 60 tasks, batch, 1 GiB, K=4 | AWS RAM-budget admission | 0.335 | 0.237 | 0.301 (cap 6) | 0.306 |
+| Host-cache pressure | AWS RAM-budget admission | Mixed 60 tasks, batch, 2 GiB, K=4 | AWS RAM-budget admission | 0.338 | 0.243 | 0.311 (cap 10) | 0.318 |
+| Host-cache pressure | AWS RAM-budget admission | Mixed 60 tasks, 0.5 tasks/s, 1 GiB, K=4 | AWS RAM-budget admission | 0.282 | 0.213 | 0.260 (cap 6) | 0.273 |
+| Host-cache pressure | AWS RAM-budget admission | Mixed 60 tasks, 0.5 tasks/s, 2 GiB, K=4 | AWS RAM-budget admission | 0.280 | 0.211 | 0.278 (cap 10) | 0.271 |
 | Concurrency scaling | Agent burst | Agent burst, K=1 | AWS adaptive concurrency | 0.196 | 0.080 | - | 0.203 |
 | Concurrency scaling | Agent burst | Agent burst, K=2 | AWS adaptive concurrency | 0.285 | 0.151 | - | 0.314 |
 | Concurrency scaling | Agent burst | Agent burst, K=4 | AWS adaptive concurrency | 0.378 | 0.254 | - | 0.416 |
@@ -282,7 +282,7 @@ with scored placement.
 
 These tables cover the AWS experiments in this project thread. Throughput is
 completed tasks per second. A dash indicates that a policy was not tested.
-No fixed active-agent cap was evaluated in these AWS runs. The separate
+A fixed active-agent cap was evaluated only in the RAM-budget admission runs. The separate
 fixed-concurrency baseline selected for the full adaptive retention experiment
 was Request FIFO at K=4.
 
@@ -359,6 +359,31 @@ Cells show explicit first-free to scored placement, one run per cell. Every scor
 | Mixed 20-task burst, K=4 | 0.307 to 0.299 (native 0.167) | 0.240 to 0.241 | - | 0.317 to 0.314 |
 | Mixed 20-task burst, K=16 | 0.241 to 0.247 (native 0.276) | 0.197 to 0.197 | - | 0.207 to 0.217 |
 
+### RAM-budget admission on AWS
+
+Same L4 instance as the other AWS runs, K=4, mean of 3 repeats. The fixed cap
+was chosen on the 2.5k-token development workload (cap 6 at 1 GiB, cap 10 at
+2 GiB) and frozen for the other workloads. On the L4 the best development cap
+at 2 GiB turned out to be 16. All tasks completed in every run.
+[Final table](../results/phase2_final/table.md)
+
+| Workload | Request FIFO | Task FIFO | Fixed cap | Our rule |
+|---|---:|---:|---:|---:|
+| 2.5k-token document agents, 1 GiB (development) | 0.250 | 0.301 | 0.372 (cap 6) | 0.386 |
+| 2.5k-token document agents, 2 GiB (development) | 0.253 | 0.298 | 0.408 (cap 16) | 0.413 |
+| 1.5k-token document agents, 1 GiB | 0.321 | 0.339 | 0.439 (cap 6) | 0.487 |
+| 1.5k-token document agents, 2 GiB | 0.325 | 0.338 | 0.473 (cap 10) | 0.479 |
+| 0.5k-token document agents, 1 GiB | 0.452 | 0.385 | 0.527 (cap 6) | 0.566 |
+| 0.5k-token document agents, 2 GiB | 0.600 | 0.377 | 0.574 (cap 10) | 0.572 |
+| Mixed 60 tasks, batch, 1 GiB | 0.335 | 0.237 | 0.301 (cap 6) | 0.306 |
+| Mixed 60 tasks, batch, 2 GiB | 0.338 | 0.243 | 0.311 (cap 10) | 0.318 |
+| Mixed 60 tasks, 0.5 tasks/s, 1 GiB | 0.282 | 0.213 | 0.260 (cap 6) | 0.273 |
+| Mixed 60 tasks, 0.5 tasks/s, 2 GiB | 0.280 | 0.211 | 0.278 (cap 10) | 0.271 |
+
+Quality on mixed 60 (6 runs per policy): 32.5 vs 32.0 correct for our rule vs
+Request FIFO, writing rubric 11.7 vs 11.7 out of 14, +1.5% generated tokens.
+Admission overhead is about 5 µs per decision.
+
 ## Reference results from earlier experiments
 
 ### Phase 1 FIFO baselines
@@ -385,7 +410,7 @@ The core results have three repeats per setting. Follow-ups have two. [Core resu
 | Host cache 0 MiB, K=2 | 0.150 | 0.166 | - | - |
 | Host cache 8192 MiB, K=2 | 0.174 | 0.164 | - | - |
 
-### RAM-budget admission on DataHub
+### RAM-budget admission on DataHub (earlier, 1 run each)
 
 K=4 throughout. Our rule is the team's RAM-budget admission policy. [Development summary](https://github.com/mishra37/CSE291-LLM-Systems-Project/blob/6d691cc/results/phase2_check/summary.csv) and [evaluation summary](https://github.com/mishra37/CSE291-LLM-Systems-Project/blob/6d691cc/results/phase2_eval/summary.csv).
 
