@@ -1,0 +1,169 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.64in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,graphicx,amsmath,amssymb,enumitem,titlesec,hyperref,booktabs,tabularx,array,caption,float,xcolor}
+\hypersetup{hidelinks}
+\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}
+\setlist{nosep,leftmargin=*}
+\titlespacing*{\section}{0pt}{7pt}{3pt}\titlespacing*{\subsection}{0pt}{5pt}{2pt}
+\captionsetup{font=footnotesize,labelfont=bf,skip=2pt}
+\setlength{\textfloatsep}{6pt}\setlength{\floatsep}{6pt}\setlength{\intextsep}{6pt}
+\graphicspath{{phase1_report_figures/}{docs/phase1_report_figures/}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\repo}{\url{https://github.com/mishra37/CSE291-LLM-Systems-Project}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\src}[2]{\href{https://github.com/mishra37/CSE291-LLM-Systems-Project/blob/1273b4fc742fef3fdcba45319f8576709c673a9a/#1}{#2}}
+\begin{document}
+\begin{center}{\large\bfseries CSE291A Phase 2: Memory-Aware Agent Edge Serving}\\[-1pt]
+\end{center}\vspace{-9pt}
+
+\section{Problem and Setup}
+An LLM agent alternates between model inference and tool calls. Each model request includes the conversation so far, so the attention key--value (KV) cache grows as the agent progresses. Keeping this cache avoids repeated prefill, but reserving a GPU slot while a tool runs can prevent another ready request from executing. Phase 1 compared two fixed-concurrency policies: \textbf{Request FIFO}, which releases capacity after each model call, and \textbf{Task FIFO}, which pins an entire task to a slot, including its tool waits. At $K=4$, Request FIFO achieved 27\% higher throughput despite substantially less KV reuse. Neither policy won at every concurrency or workload setting.
+
+Phase 2 asks which scheduling decisions improve this trade-off. We study four mechanisms: \textbf{memory-aware admission}, \textbf{adaptive slot retention}, \textbf{bounded resume priority}, and \textbf{prefix-aware placement}. These are separate experiments, rather than one combined scheduler. The main evaluation concerns admission: when released contexts are saved in host RAM, can a memory-derived limit on in-progress agents avoid cache thrashing without reserving idle GPU slots?
+
+The final admission experiments use Qwen2.5-7B-Instruct Q4\_K\_M through an unchanged \code{llama.cpp} server on one NVIDIA L4 (AWS g6.xlarge). We fix four server slots, 16,384 total context tokens (4,096 per slot), and $K=4$ concurrent model requests. The model weights are quantized; KV accounting assumes f16 keys and values. Host prompt-cache budgets are 1 and 2\,GiB. All inference is local; the writing-quality judge runs offline, outside the timed serving path.
+
+\section{Memory-Aware Admission}
+\subsection{Measured bottleneck: the active contexts exceed the host cache}
+With host caching enabled, a context displaced from a GPU slot can be restored from RAM when its agent returns. Single-slot L4 measurements show why this is useful: at 4,096 tokens, resuming with GPU-resident KV takes 26\,ms, restoring from RAM takes 176\,ms, and recomputing takes 1,385\,ms. Restoring from NVMe takes 1,786\,ms, so SSD offload is excluded from the evaluated policies. These are client wall times for a resume operation, not isolated memory-copy times.
+
+RAM reuse depends on retaining the context until the agent returns. A development pressure check replayed 40 three-step agents with nominal 2,500-token initial documents. Request FIFO recomputed approximately 99\% of returning-step prompt tokens with a 1 or 2\,GiB cache. At 8\,GiB, recomputation fell to 4\%. This identifies a host-cache capacity problem even though GPU memory remains preallocated and no GPU out-of-memory failure occurs.
+
+\subsection{Policy and implementation}
+The scheduler limits the estimated KV working set of \emph{in-progress multistep agents}, including those waiting for tools. For this model, the KV storage per token is
+\[
+ b_{\mathrm{KV}}=2\times 28\times 4\times 128\times 2
+ =57{,}344\ \mathrm{bytes}=56\ \mathrm{KiB},
+ \qquad B_{\mathrm{tok}}=\left\lfloor\frac{B_{\mathrm{RAM}}}{b_{\mathrm{KV}}}\right\rfloor.
+\]
+The factors represent keys and values, layers, KV heads, head dimension, and bytes per element. If $A$ is the set of active agents and $\widehat L_j$ is a task's estimated peak context, a new agent is admitted only when
+\[
+ \sum_{i\in A}\widehat L_i+\widehat L_j\leq B_{\mathrm{tok}}.
+\]
+The estimate comes from workload metadata; a missing estimate is charged 4,096 tokens. Development selected a safety factor of 1.0. The estimates include future output allowances and are conservative relative to observed context lengths, but are not a measured live-cache occupancy bound.
+
+Agents await admission in arrival order, without overtaking. If none is active, one agent is admitted even if its estimate exceeds the budget, ensuring progress. Single-call QA and writing tasks bypass the cap because they do not pause and resume. After admission, requests enter the ordinary FIFO queue on $K$ workers, and tool waits hold no inference worker. The charge is released when the agent finishes. GPU slots are excluded from the admission budget because other requests can overwrite them during tool waits; llama.cpp manages the actual RAM-cache storage and eviction.
+
+At 1\,GiB, the budget is 18,724 tokens. The recorded peak active counts are 6, 9, and 17 for nominal 2,500-, 1,500-, and 500-token document workloads; at 2\,GiB they are 12, 17, and 34. Thus the agent count adapts to estimated context size while inference concurrency stays fixed. The control \code{fifo\_capped} uses the same dispatch implementation but a fixed active-agent count.
+
+\section{Experimental Design}
+\textbf{Workloads and controls.} The development workload contains 40 synthetic three-step agents with nominal 2,500-token initial documents, two-second tool waits, and 64 generated tokens per model call. Evaluation changes the nominal document size to 1,500 or 500 tokens while retaining paired task templates. It also uses the Phase 1 fixed 60-task mix: 10 short QA, 10 long-context QA, 10 writing, and 30 multistep tasks, with 182 model calls and 122 scripted tool calls. The mix is tested as a batch and with steady arrivals at 0.5 tasks/s. Tools and their results are scripted, not selected autonomously by the model.
+
+\textbf{Baselines and repetitions.} Each condition compares Request FIFO, Task FIFO, a fixed active-agent cap, and memory-aware admission. Fixed caps were selected on the DataHub development platform and frozen at 6 agents for 1\,GiB and 10 for 2\,GiB. The final L4 development sweep additionally evaluates caps 6, 10, and 16. All final cells have three runs, each with a restarted server and identical warm-up. This gives 36 development runs and 96 evaluation runs. Workload, model, runtime, and source hashes are recorded per run.
+
+\textbf{Metrics.} Throughput is completed tasks divided by replay makespan. Task latency includes admission, request queueing, inference, and tool waits. We compute p50/p95 within each run and report means across repetitions. Returning-step recomputation is the fraction of prompt tokens computed rather than reused over successful calls with step index greater than zero. This includes newly appended tokens, so a nonzero fraction does not necessarily imply a cache miss. GPU memory and server RSS are sampled every 100\,ms. QA and final agent JSON are scored offline. Writing outputs are scored offline by an LLM judge (\code{deepseek-4.1-flash}, blinded 14-point rubric) on saved outputs, outside the timed path.
+
+\section{Admission Results}
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llrrrr}
+\toprule
+Workload & RAM cache & Request FIFO & Task FIFO & Fixed cap & Memory-aware\\
+\midrule
+2,500-token documents (dev.) & 1\,GiB & .250 & .301 & .372 & \textbf{.386}\\
+2,500-token documents (dev.) & 2\,GiB & .253 & .298 & .400 & \textbf{.413}\\
+1,500-token documents & 1\,GiB & .321 & .339 & .439 & \textbf{.487}\\
+1,500-token documents & 2\,GiB & .325 & .338 & .473 & \textbf{.479}\\
+500-token documents & 1\,GiB & .452 & .385 & .527 & \textbf{.566}\\
+500-token documents & 2\,GiB & \textbf{.600} & .377 & .574 & .572\\
+Mixed 60, batch & 1\,GiB & \textbf{.335} & .237 & .301 & .306\\
+Mixed 60, batch & 2\,GiB & \textbf{.338} & .243 & .311 & .318\\
+Mixed 60, 0.5 tasks/s & 1\,GiB & \textbf{.282} & .213 & .260 & .273\\
+Mixed 60, 0.5 tasks/s & 2\,GiB & \textbf{.280} & .211 & .278 & .271\\
+\bottomrule
+\end{tabular}
+\caption{Completed tasks/s, mean of three L4 runs. Fixed cap is 6 at 1\,GiB and 10 at 2\,GiB, including the development rows for a consistent comparison. The best measured L4 development cap at 2\,GiB is 16 (.408 tasks/s). Bold marks the highest mean, not statistical significance.}
+\label{tab:throughput}
+\end{table}
+
+\textbf{Cache pressure is the regime where admission helps.} On evaluation document workloads that thrash under Request FIFO, memory-aware admission improves throughput by 25--52\%. For 1,500-token documents at 1\,GiB, throughput rises from .321 to .487 tasks/s, p95 falls from 124.7 to 79.9\,s, and returning-step recomputation falls from 98.6\% to 6.0\%. Against the frozen fixed cap, throughput improves by 10.9\% because the memory-derived policy admits up to nine agents rather than six. The corresponding gain for 500-token documents at 1\,GiB is 7.4\%. These results show the value of adapting admission to context size rather than reusing one task-count cap.
+
+\textbf{Development results support the same mechanism.} With 2,500-token documents, memory-aware admission improves throughput by 54\% at 1\,GiB and 63\% at 2\,GiB relative to Request FIFO. At 1\,GiB, a fixed cap of 16 recomputes 80\% of returning prompt tokens and reaches only .272 tasks/s, while cap 6 recomputes 4\% and reaches .372. Increasing active concurrency beyond cache capacity can therefore reduce throughput. These development gains are not held-out results.
+
+\textbf{Admission can also be too restrictive.} For 500-token documents at 2\,GiB, Request FIFO already has the same low recomputation fraction as the capped policies and achieves the highest throughput. Memory-aware admission is 4.7\% slower. On the mixed batch, it is 5.9--8.7\% slower than Request FIFO despite similar or lower recomputation. Single-step work, variable agent lengths, and additional admission waiting change the balance. At 0.5 offered tasks/s, its throughput is about 3\% lower. This is a paced finite replay, not evidence that the server is in a stable, unloaded regime.
+
+\textbf{Completion, latency, and overhead.} All 6,240 offered task executions in the 132 final runs complete. On a checked 1,500-token/1\,GiB pair, both policies execute all 120 requests and generate exactly 7,680 tokens, with no truncation. Agent p95 usually improves or remains close to the best baseline, but is not uniformly best: on the paced 2\,GiB mix it is 120.1\,s versus 92.1\,s for the fixed cap. Instrumented admission-predicate time is approximately 2--10\,$\mu$s per admission across final memory-aware runs; this excludes total event-loop, logging, and inference overhead.
+
+\textbf{Quality is unchanged.} On the mixed workload (six runs per policy across 1 and 2\,GiB), memory-aware admission answers 32.5 of 60 tasks correctly versus 32.0 for Request FIFO. Mean writing scores out of 14 are 11.73 (memory-aware), 11.67 (fixed cap), 11.65 (Request FIFO), and 11.23 (Task FIFO), and memory-aware generates 1.5\% more tokens. These differences are within run-to-run variation (about $\pm$3--4 correct answers out of 60), so the throughput gains do not come from skipped tasks, shorter outputs, or lower quality.
+
+\section{Other Scheduling Mechanisms}
+\subsection{Adaptive slot retention}
+Adaptive retention keeps a paused agent's slot while capacity is available. Under contention, it compares the cheapest estimated KV-recovery cost among reservations with the earliest remaining tool wait. That return triggers reconsideration; it does not guarantee dispatch of queued work. Retained owners reuse their slots, while released requests rejoin FIFO. Costs interpolate the L4 microbenchmarks with a configurable host-cache hit probability. The pilot knows configured tool delays rather than predicting real tool runtime.
+
+The four-slot study selects Request FIFO at $K=4$ on development tasks, then crosses two context sizes, two waits, and arrival rates 0.1 and 2 tasks/s. Held-out values are medians of two runs. Adaptive retention often matches the better FIFO (Table~\ref{tab:retention}). However, with a 512\,MiB host cache, long contexts, long waits, and 2 tasks/s, Request FIFO reaches .208 tasks/s versus .201 for adaptive. RAM reuse can remove the benefit of explicit retention.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Condition ($K=4$, cache off, 2 tasks/s) & Request FIFO & Task FIFO & Adaptive\\
+\midrule
+500-token document, 0.25\,s tool wait & .493 & .488 & .478\\
+500-token document, 8\,s tool wait & .235 & .142 & .236\\
+2,500-token document, 0.25\,s tool wait & .274 & .409 & .410\\
+2,500-token document, 8\,s tool wait & .184 & .132 & .197\\
+\bottomrule
+\end{tabular}
+\caption{Documented adaptive-retention throughput in tasks/s, median of two runs. These workloads and server-cache conditions differ from the admission study. Artifact availability is described in Appendix~\ref{app:repro}.}
+\label{tab:retention}
+\end{table}
+
+A separate one-run-per-cell sweep fixes 16 slots and 65,536 context tokens. On a 20-task mixed burst at $K=4$, adaptive reaches .306 tasks/s versus .169 for Request FIFO and .245 for Task FIFO. At $K=16$, it loses to Request FIFO (.217 versus .243). The 81\% gain at $K=4$ is exploratory. Native Request FIFO and adaptive also differ in slot assignment, so these comparisons do not isolate retention alone.
+
+\subsection{Bounded resume priority and prefix-aware placement}
+\textbf{Resume priority} favors ready returning agents, with aging for fresh requests, without preempting inference or retained reservations. At a 10\,s threshold, documented held-out throughput changes from .307 to .306 tasks/s for the mixed batch and from .290 to .276 for steady arrivals. This does not establish a throughput gain. A separate branch implements request-level priority without retention; its implementation is distinct from these measurements.
+
+\textbf{Prefix-aware placement} scores slots for new tasks using matching prefix tokens minus unmatched cached tokens displaced. Under all three tested policies, every scored dispatch selects the same slot as explicit first-free placement. Throughput differences therefore reflect run variation, not a placement benefit. A discriminating test needs available candidate slots whose reuse opportunities produce different placement decisions.
+
+\section{Limitations and Conclusions}
+The supported contribution is a small admission policy that reduces host-cache thrashing while preserving request-level slot reuse. Its strongest evaluation gains occur on synthetic, fixed-output document agents. These workloads isolate serving costs but have no semantic reference answers; their context-size variants reuse paired task templates. On the mixed workload, correctness and writing scores are unchanged, but writing quality is assessed by a single LLM judge rather than human raters. Three repetitions measure variation on fixed traces and do not provide broad statistical or workload coverage.
+
+The fixed-cap comparison is against caps selected on DataHub and transferred to the L4, not an oracle retuned for each evaluation workload. Admission depends on supplied peak-context estimates and a model-specific KV byte count. The estimates are reserved until task completion; there is no live correction for underestimation, explicit cache eviction control, or protection from cache pollution by bypassing single-step tasks. FIFO admission avoids overtaking but can cause head-of-line blocking. This is host-cache working-set control, rather than the unified GPU-memory admission and emergency offload mechanism proposed in Phase 1.
+
+Within these limits, memory-aware admission provides 25--52\% higher throughput than Request FIFO on cache-pressure evaluation workloads and up to 11\% over the frozen fixed cap, at unchanged quality. It loses throughput when the cache already provides adequate reuse. Adaptive retention supplies complementary evidence about the cost of idle slots; resume priority and prefix placement do not show consistent additional throughput benefits. Future work should combine admission and retention under matched slot placement, estimate tool waits online, and evaluate interleaved workloads with changing context demand.
+
+\newpage
+\appendix
+\section{Additional Measurements and Metric Interpretation}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{llrrrr}
+\toprule
+Workload / cache & Policy & Tasks/s (mean $\pm$ sd) & Task p95 (s) & Recomputed & RSS (MiB)\\
+\midrule
+1,500 tokens / 1\,GiB & Request FIFO & $.321\pm.002$ & 124.7 & 98.6\% & 1,888\\
+ & Fixed cap & $.439\pm.004$ & 89.1 & 6.0\% & 1,886\\
+ & Memory-aware & $.487\pm.019$ & 79.9 & 6.0\% & 1,888\\
+500 tokens / 2\,GiB & Request FIFO & $.600\pm.053$ & 67.0 & 12.3\% & 2,827\\
+ & Memory-aware & $.572\pm.019$ & 69.5 & 12.3\% & 2,822\\
+Mixed batch / 1\,GiB & Request FIFO & $.335\pm.003$ & 175.7 & 23.5\% & 1,909\\
+ & Memory-aware & $.306\pm.001$ & 177.9 & 16.2\% & 1,952\\
+Paced mix / 2\,GiB & Fixed cap & $.278\pm.008$ & 86.9 & 16.1\% & 2,942\\
+ & Memory-aware & $.271\pm.003$ & 114.1 & 17.1\% & 2,984\\
+\bottomrule
+\end{tabular}
+\caption{Selected final admission cells, three runs each. Recomputed means computed prompt tokens divided by computed plus cached prompt tokens on returning steps. It is not a cache-miss probability. RSS is sampled llama-server process memory. Values are rounded from the committed aggregates.}
+\end{table}
+
+\textbf{Memory measurements.} The L4 admission runs keep the same preallocated GPU context capacity; sampled GPU memory is approximately 5,917\,MiB. Changing the host-cache budget raises server RSS. Lower recomputation at a fixed RAM budget, rather than a drop in total GPU allocation, is the evidence for improved cache use. Cached-token counters alone do not distinguish a GPU-resident hit from a host-RAM restore.
+
+\textbf{Fairness.} The committed \code{fairness.csv} reports multistep task p50/p95, including admission waiting, rather than a universal starvation guarantee or a complete distribution of fresh-request delays. For the 1,500-token/1\,GiB condition, agent p95 is 124.7\,s for Request FIFO, 89.1\,s for the fixed cap, and 79.9\,s for memory-aware admission. On the paced mixed workload at 2\,GiB, the corresponding values are 125.2, 92.1, and 120.1\,s. These examples show why throughput and latency must be reported together.
+
+\textbf{Quality and work equivalence.} The runner stores prompts, outputs, completion status, truncation flags, generated-token counts, and per-task scores. Synthetic context agents force 64 tokens for each of three calls, giving 7,680 generated tokens per 40-task run. Fixed-v2 tasks allow natural stopping under task-specific output caps, so generated lengths and correctness can vary with scheduling. QA is scored by normalized answer matching, and agents require exact typed JSON fields and values. The ten writing tasks are scored by a blinded LLM judge against a 14-point rubric. Across six mixed-workload runs per policy, correct answers average 32.5 (memory-aware) versus 32.0 (Request FIFO), writing scores average 11.73 versus 11.65, and memory-aware generates 1.5\% more tokens.
+
+\section{Reproducibility and Evidence Scope}\label{app:repro}
+Repository: \repo. The inspected final admission deployment records identify source revision \code{03fc10d}, llama.cpp revision \code{785322d}, and matching model/workload hashes within compared runs.
+
+\begin{itemize}
+\item \textbf{Admission implementation:} \src{scheduler/memaware.py}{\code{scheduler/memaware.py}}, \src{scheduler/fifo.py}{\code{scheduler/fifo.py}}, and \src{runner/run.py}{\code{runner/run.py}}. The fixed-cap control and memory-aware policy share request dispatch. Tests cover admission budgets, FIFO order, oversized-agent progress, and single-step bypass.
+\item \textbf{Workloads and drivers:} The \src{workloads/build_phase1_sweeps.py}{synthetic workload builder} generates the context sweeps. The \src{scripts/phase2_final.sh}{final experiment driver} launches development and the \src{scripts/phase2_eval.sh}{evaluation driver} runs the frozen policies. Final development runs use the \code{fdev\_} prefix; evaluation runs use \code{f\_}.
+\item \textbf{Raw and aggregated admission data:} \code{results/raw/} contains per-run summaries, request/task CSVs, admissions, schedules, memory samples, outputs, and deployment metadata. The \src{results/phase2_final/table.csv}{final aggregate table} contains 44 three-repeat cells; the \src{results/phase2_final/fairness.csv}{fairness table} contains agent latency summaries. Both are under \code{results/phase2\_final/}.
+\item \textbf{Quality evaluation:} \code{evaluation/judge\_writing.py} produces the writing judgments, stored per run in \code{results/raw/f\_mix60*/quality/}; \code{evaluation/compare\_quality.py} compares correctness and token counts against a reference run.
+\item \textbf{Other mechanisms:} \src{docs/phase2_experiment.md}{\code{docs/phase2\_experiment.md}} documents retention, concurrency, resume-priority, and placement results. Their linked experiment drivers and several raw/report directories are absent from this main snapshot. Those values are reported separately as documented measurements, without implying the same artifact verification as admission. The \href{https://github.com/mishra37/CSE291-LLM-Systems-Project/tree/5ffd06e11c1d020c6ac681f7b940f98cdb8ea93c}{\code{codex/resume-priority}} branch contains a distinct request-priority implementation.
+\end{itemize}
+
+Regenerate the committed admission tables and figures with \code{python -m analysis.phase2\_report}. To run new measurements on the configured GPU host, use \code{bash scripts/phase2\_final.sh}; this is a multi-hour experiment, not a report-only command. Writing evaluation uses \code{evaluation.judge\_writing} on saved outputs and requires a configured judge endpoint.
+
+\end{document}
