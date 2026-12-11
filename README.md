@@ -1,8 +1,8 @@
 # Memory-aware agent serving
 
-This CSE291A project studies how to schedule agent workloads on a memory-limited local LLM server. An agent can make several model requests, pause for tool results, and return with a larger conversation. Phase 1 implements and measures two fixed-concurrency FIFO baselines. Phase 2 tests four scheduling mechanisms motivated by Phase 1: memory-aware admission (`memaware`, which limits in-progress agents so their paused KV caches fit in llama.cpp's host-RAM prompt cache), adaptive slot retention, bounded resume priority, and prefix-aware slot placement; see [Phase 2](#phase-2-scheduling-experiments).
+This CSE291A project studies how to schedule agent workloads on a memory-limited local LLM server. An agent can make several model requests, pause for tool results, and return with a larger conversation. Phase 1 implements and measures two fixed-concurrency FIFO baselines. Phase 2 tests four scheduling mechanisms motivated by Phase 1: memory-aware admission (`memaware`, which limits in-progress agents so their paused KV caches fit in llama.cpp's host-RAM prompt cache), adaptive slot retention, bounded resume priority, and prefix-aware slot placement; see [Phase 2](#phase-2-scheduling-experiments). The main finding: when paused agents' contexts exceed the RAM cache, every agent returns to an evicted context and the cache is useless; capping in-progress agents to what the cache holds completes 25–54% more tasks per second than request FIFO at equal answer quality.
 
-The main experiment runs **Qwen2.5-7B-Instruct Q4_K_M through llama.cpp** on one GPU host. Inference uses the local `llama-server` HTTP endpoint; the UCSD/OpenAI-compatible API is not part of the measured serving path.
+The main experiment runs **Qwen2.5-7B-Instruct Q4_K_M through llama.cpp** on one GPU host: final measurements on an AWS g6.xlarge (NVIDIA L4), development runs on UCSD DataHub. Inference uses the local `llama-server` HTTP endpoint. The UCSD/OpenAI-compatible API is used only to judge saved writing outputs after a run; it is not part of the measured serving path.
 
 ## How the repository fits together
 
@@ -196,7 +196,7 @@ The document workloads are `phase1_context_2500`, `_1500` and `_500`: 40 three-s
 - **When agent contexts exceed the cache,** `memaware` is 25–54% faster than request FIFO and 28–44% faster than task FIFO, and it matches or beats the tuned fixed cap. It is up to 11% faster than the fixed cap when context size differs from the tuning workload, because a fixed cap tuned for one workload is wrong for another.
 - **When everything already fits** (mixed workload; 500-token documents at 2 GiB), request FIFO does not thrash and the cap costs 3–9%. Under light load the policies are close.
 - **No work skipped:** every run completed every task.
-- **Quality** (mixed workload, DataHub check): correct answers 32 vs 32 of 60, writing rubric 11.5 vs 11.0 of 14, generated tokens within 3% of request FIFO.
+- **Quality** (mixed workload, 6 AWS runs per policy): `memaware` vs request FIFO averaged 32.5 vs 32.0 correct answers of 60, 11.7 vs 11.7 of 14 on the writing rubric (judged by `api-deepseek-4.1-flash`, scheduler labels hidden), and 1.5% *more* generated tokens, so the speedup does not come from shorter or worse answers.
 - **Fairness:** multistep agents are not delayed; their p95 latency under `memaware` is the lowest or near-lowest in every workload ([fairness.csv](results/phase2_final/fairness.csv)).
 - **Limitations:** on the L4 the best fixed cap at 2 GiB was 16, not the frozen 10 (the difference is within noise), and the frozen caps came from development runs on a different GPU (DataHub RTX PRO 6000). Under light load at 2 GiB, `memaware` has a higher p95 than the fixed cap (114 s vs 87 s).
 
