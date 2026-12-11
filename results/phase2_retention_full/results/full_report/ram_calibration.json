@@ -1,0 +1,7 @@
+{
+  "cache_ram_mib": 512,
+  "released_cross_owner_resumes": 16,
+  "likely_host_hits": 1,
+  "estimated_hit_rate": 0.0625,
+  "rule": "at least 80% prior prefix reused on a released cross-owner resume; proxy"
+}

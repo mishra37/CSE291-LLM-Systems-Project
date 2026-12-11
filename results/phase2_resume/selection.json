@@ -1,0 +1,22 @@
+{
+  "selected": {
+    "fresh_wait_s": 0.5,
+    "completed": 20,
+    "throughput": 0.46115,
+    "queue_p95_s": 20.0865
+  },
+  "trials": [
+    {
+      "fresh_wait_s": 0.5,
+      "completed": 20,
+      "throughput": 0.46115,
+      "queue_p95_s": 20.0865
+    },
+    {
+      "fresh_wait_s": 2.0,
+      "completed": 20,
+      "throughput": 0.40933,
+      "queue_p95_s": 20.6482
+    }
+  ]
+}

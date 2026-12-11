@@ -1,0 +1,53 @@
+{
+  "selected": {
+    "policy": "fifo_request",
+    "k": 4,
+    "completed": 24,
+    "offered": 24,
+    "tasks_per_s": 0.2597402597402597
+  },
+  "development_scores": [
+    {
+      "policy": "fifo_request",
+      "k": 4,
+      "completed": 24,
+      "offered": 24,
+      "tasks_per_s": 0.2597402597402597
+    },
+    {
+      "policy": "fifo_request",
+      "k": 2,
+      "completed": 24,
+      "offered": 24,
+      "tasks_per_s": 0.2184399745153363
+    },
+    {
+      "policy": "fifo_task",
+      "k": 4,
+      "completed": 24,
+      "offered": 24,
+      "tasks_per_s": 0.20938754144128427
+    },
+    {
+      "policy": "fifo_request",
+      "k": 1,
+      "completed": 24,
+      "offered": 24,
+      "tasks_per_s": 0.19252366436707846
+    },
+    {
+      "policy": "fifo_task",
+      "k": 2,
+      "completed": 24,
+      "offered": 24,
+      "tasks_per_s": 0.15022533800701052
+    },
+    {
+      "policy": "fifo_task",
+      "k": 1,
+      "completed": 24,
+      "offered": 24,
+      "tasks_per_s": 0.08034817542684969
+    }
+  ]
+}

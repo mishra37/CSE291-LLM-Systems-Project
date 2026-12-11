@@ -1,0 +1,91 @@
+{
+  "server_slots": 16,
+  "total_context": 65536,
+  "slot_context": 4096,
+  "k": [
+    16,
+    8,
+    4,
+    2,
+    1
+  ],
+  "repeats": 1,
+  "cache_ram_mib": 0,
+  "writing_judge_version": "writing-judge-v2",
+  "scenarios": {
+    "agent_burst": {
+      "arrival": "batch",
+      "rate": null,
+      "tool_delay_override_s": null,
+      "tasks": 20,
+      "workload_sha256": "ef549a30579d30af90aa339dfc596b244e0b76eb9bbb00134864312f8f0dc4af"
+    },
+    "mixed_burst": {
+      "arrival": "batch",
+      "rate": null,
+      "tool_delay_override_s": 2,
+      "tasks": 20,
+      "workload_sha256": "deed44f71bf24cf6864df2ef1ccef9d052a8abb99f17e863148522ed075527cf"
+    },
+    "agent_paced": {
+      "arrival": "steady",
+      "rate": 0.1,
+      "tool_delay_override_s": 8,
+      "tasks": 6,
+      "workload_sha256": "5120f0abae385cf13aa8b8f076dce3fb6e9d0f7192d395a5d13119a52e2cef9a"
+    }
+  },
+  "runs": {
+    "agent_burst": [
+      "retention_scale_agent_burst_r1_k16_fifo_request",
+      "retention_scale_agent_burst_r1_k16_fifo_task",
+      "retention_scale_agent_burst_r1_k16_adaptive",
+      "retention_scale_agent_burst_r1_k8_fifo_request",
+      "retention_scale_agent_burst_r1_k8_fifo_task",
+      "retention_scale_agent_burst_r1_k8_adaptive",
+      "retention_scale_agent_burst_r1_k4_fifo_request",
+      "retention_scale_agent_burst_r1_k4_fifo_task",
+      "retention_scale_agent_burst_r1_k4_adaptive",
+      "retention_scale_agent_burst_r1_k2_fifo_request",
+      "retention_scale_agent_burst_r1_k2_fifo_task",
+      "retention_scale_agent_burst_r1_k2_adaptive",
+      "retention_scale_agent_burst_r1_k1_fifo_request",
+      "retention_scale_agent_burst_r1_k1_fifo_task",
+      "retention_scale_agent_burst_r1_k1_adaptive"
+    ],
+    "mixed_burst": [
+      "retention_scale_mixed_burst_r1_k16_fifo_request",
+      "retention_scale_mixed_burst_r1_k16_fifo_task",
+      "retention_scale_mixed_burst_r1_k16_adaptive",
+      "retention_scale_mixed_burst_r1_k8_fifo_request",
+      "retention_scale_mixed_burst_r1_k8_fifo_task",
+      "retention_scale_mixed_burst_r1_k8_adaptive",
+      "retention_scale_mixed_burst_r1_k4_fifo_request",
+      "retention_scale_mixed_burst_r1_k4_fifo_task",
+      "retention_scale_mixed_burst_r1_k4_adaptive",
+      "retention_scale_mixed_burst_r1_k2_fifo_request",
+      "retention_scale_mixed_burst_r1_k2_fifo_task",
+      "retention_scale_mixed_burst_r1_k2_adaptive",
+      "retention_scale_mixed_burst_r1_k1_fifo_request",
+      "retention_scale_mixed_burst_r1_k1_fifo_task",
+      "retention_scale_mixed_burst_r1_k1_adaptive"
+    ],
+    "agent_paced": [
+      "retention_scale_agent_paced_r1_k16_fifo_request",
+      "retention_scale_agent_paced_r1_k16_fifo_task",
+      "retention_scale_agent_paced_r1_k16_adaptive",
+      "retention_scale_agent_paced_r1_k8_fifo_request",
+      "retention_scale_agent_paced_r1_k8_fifo_task",
+      "retention_scale_agent_paced_r1_k8_adaptive",
+      "retention_scale_agent_paced_r1_k4_fifo_request",
+      "retention_scale_agent_paced_r1_k4_fifo_task",
+      "retention_scale_agent_paced_r1_k4_adaptive",
+      "retention_scale_agent_paced_r1_k2_fifo_request",
+      "retention_scale_agent_paced_r1_k2_fifo_task",
+      "retention_scale_agent_paced_r1_k2_adaptive",
+      "retention_scale_agent_paced_r1_k1_fifo_request",
+      "retention_scale_agent_paced_r1_k1_fifo_task",
+      "retention_scale_agent_paced_r1_k1_adaptive"
+    ]
+  }
+}

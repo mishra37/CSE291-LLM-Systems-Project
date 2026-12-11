@@ -1,0 +1,9 @@
+scenario,k,policy,repeats,offered,completed,correct,judged,release,keep,throughput_completed_tasks_s_median,latency_p50_s_median,latency_p95_s_median,queue_p95_s_median,peak_gpu_mib_median,peak_server_rss_mib_median,peak_inflight_requests_median,fresh_queue_p95_s_median,fresh_queue_max_s_median,returning_queue_p95_s_median,returning_queue_max_s_median,released_resume_queue_p95_s_median,released_resume_queue_max_s_median
+agent_paced,4,adaptive,2,12,12,0,0,0,0,0.08458,22.178,22.2253,0.0,8604.9,836.35,3.0,0.0,0.0,0.0,0.0,,
+agent_paced,4,adaptive_resume,2,12,12,0,0,0,0,0.08459,22.1719,22.2151,5e-05,8604.9,836.4,3.0,5e-05,5e-05,0.0,0.0,,
+dev_0p5s,4,adaptive_resume,1,20,20,10,15,10,0,0.46115,17.7623,42.1259,20.0865,8604.9,834.3,4,18.3087,18.6365,12.8519,13.5059,13.0531,13.5059
+dev_2p0s,4,adaptive_resume,1,20,20,10,15,10,0,0.40933,16.7882,47.9967,20.6482,8604.9,838.0,4,17.312,17.3345,13.8981,13.9161,13.9036,13.9161
+mixed_burst,4,adaptive,2,40,40,20,30,38,0,0.31763,16.91945,62.9862,22.7097,8604.9,834.85,4.0,17.591,19.4893,13.40995,14.2291,13.875,14.2291
+mixed_burst,4,adaptive_resume,2,40,40,20,30,37,0,0.30669,17.1784,64.8905,23.2227,8604.9,835.15,4.0,17.8537,19.8072,13.6963,14.56665,14.2031,14.56665
+mixed_burst,16,adaptive,2,40,40,19,30,0,0,0.21092,27.18615,94.6484,5.3956,8604.9,857.35,16.0,5.3956,5.74055,0.0,0.0,,
+mixed_burst,16,adaptive_resume,2,40,40,20,30,0,0,0.20627,27.3417,96.8197,5.1444,8604.9,858.1,16.0,5.1444,5.8288,0.0,0.0,,

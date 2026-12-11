@@ -1,0 +1,26 @@
+{
+  "server_slots": 4,
+  "total_context": 16384,
+  "cache_ram_mib": 1024,
+  "k": [
+    4
+  ],
+  "repeats": 2,
+  "priority_streak_limit": 2,
+  "runs": {
+    "staggered_decode_contention": [
+      "final_step_staggered_decode_contention_r1_k4_memaware",
+      "final_step_staggered_decode_contention_r1_k4_memaware_final",
+      "final_step_staggered_decode_contention_r2_k4_memaware",
+      "final_step_staggered_decode_contention_r2_k4_memaware_final"
+    ]
+  },
+  "scenarios": {
+    "staggered_decode_contention": {
+      "tasks": 26,
+      "workload_sha256": "b757fc2865c816ad82365c221068278f0e5ce3cf6d66ed2dc79b4f6df06d2281",
+      "arrival": "embedded_schedule",
+      "tool_delay_s": null
+    }
+  }
+}

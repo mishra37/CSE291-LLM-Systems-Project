@@ -1,0 +1,38 @@
+{
+  "server_slots": 4,
+  "total_context": 16384,
+  "cache_ram_mib": 1024,
+  "k": [
+    4
+  ],
+  "repeats": 2,
+  "priority_streak_limit": 2,
+  "runs": {
+    "long_agent_burst": [
+      "final_step_long_agent_burst_r1_k4_memaware",
+      "final_step_long_agent_burst_r1_k4_memaware_final",
+      "final_step_long_agent_burst_r2_k4_memaware",
+      "final_step_long_agent_burst_r2_k4_memaware_final"
+    ],
+    "mixed_burst": [
+      "final_step_mixed_burst_r1_k4_memaware",
+      "final_step_mixed_burst_r1_k4_memaware_final",
+      "final_step_mixed_burst_r2_k4_memaware",
+      "final_step_mixed_burst_r2_k4_memaware_final"
+    ]
+  },
+  "scenarios": {
+    "long_agent_burst": {
+      "tasks": 20,
+      "workload_sha256": "b36a6373a8b62f094673a1237737c2549d10b1756d27fcf97c9c3ebd33820474",
+      "arrival": "batch",
+      "tool_delay_s": 2
+    },
+    "mixed_burst": {
+      "tasks": 20,
+      "workload_sha256": "deed44f71bf24cf6864df2ef1ccef9d052a8abb99f17e863148522ed075527cf",
+      "arrival": "batch",
+      "tool_delay_s": 2
+    }
+  }
+}

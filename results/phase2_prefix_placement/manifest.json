@@ -1,0 +1,97 @@
+{
+  "server_slots": 16,
+  "total_context": 65536,
+  "slot_context": 4096,
+  "cache_ram_mib": 0,
+  "k": [
+    4,
+    16
+  ],
+  "repeats": 1,
+  "scenarios": {
+    "shared_first_free": {
+      "workload_sha256": "4fcf6ec5a8dbd9c02df86e9ba444f61a915e73c50771d626208e357145baa741",
+      "tasks": 20,
+      "arrival": "batch",
+      "placement": "first_free",
+      "tool_delay_s": 2
+    },
+    "shared_score": {
+      "workload_sha256": "4fcf6ec5a8dbd9c02df86e9ba444f61a915e73c50771d626208e357145baa741",
+      "tasks": 20,
+      "arrival": "batch",
+      "placement": "score",
+      "tool_delay_s": 2
+    },
+    "shared_native": {
+      "workload_sha256": "4fcf6ec5a8dbd9c02df86e9ba444f61a915e73c50771d626208e357145baa741",
+      "tasks": 20,
+      "arrival": "batch",
+      "placement": "native",
+      "tool_delay_s": 2
+    },
+    "mixed_first_free": {
+      "workload_sha256": "deed44f71bf24cf6864df2ef1ccef9d052a8abb99f17e863148522ed075527cf",
+      "tasks": 20,
+      "arrival": "batch",
+      "placement": "first_free",
+      "tool_delay_s": 2
+    },
+    "mixed_score": {
+      "workload_sha256": "deed44f71bf24cf6864df2ef1ccef9d052a8abb99f17e863148522ed075527cf",
+      "tasks": 20,
+      "arrival": "batch",
+      "placement": "score",
+      "tool_delay_s": 2
+    },
+    "mixed_native": {
+      "workload_sha256": "deed44f71bf24cf6864df2ef1ccef9d052a8abb99f17e863148522ed075527cf",
+      "tasks": 20,
+      "arrival": "batch",
+      "placement": "native",
+      "tool_delay_s": 2
+    }
+  },
+  "runs": {
+    "shared_first_free": [
+      "prefix_shared_first_free_r1_k4_fifo_request",
+      "prefix_shared_first_free_r1_k4_fifo_task",
+      "prefix_shared_first_free_r1_k4_adaptive",
+      "prefix_shared_first_free_r1_k16_fifo_request",
+      "prefix_shared_first_free_r1_k16_fifo_task",
+      "prefix_shared_first_free_r1_k16_adaptive"
+    ],
+    "shared_score": [
+      "prefix_shared_score_r1_k4_fifo_request",
+      "prefix_shared_score_r1_k4_fifo_task",
+      "prefix_shared_score_r1_k4_adaptive",
+      "prefix_shared_score_r1_k16_fifo_request",
+      "prefix_shared_score_r1_k16_fifo_task",
+      "prefix_shared_score_r1_k16_adaptive"
+    ],
+    "shared_native": [
+      "prefix_shared_native_r1_k4_fifo_request",
+      "prefix_shared_native_r1_k16_fifo_request"
+    ],
+    "mixed_first_free": [
+      "prefix_mixed_first_free_r1_k4_fifo_request",
+      "prefix_mixed_first_free_r1_k4_fifo_task",
+      "prefix_mixed_first_free_r1_k4_adaptive",
+      "prefix_mixed_first_free_r1_k16_fifo_request",
+      "prefix_mixed_first_free_r1_k16_fifo_task",
+      "prefix_mixed_first_free_r1_k16_adaptive"
+    ],
+    "mixed_score": [
+      "prefix_mixed_score_r1_k4_fifo_request",
+      "prefix_mixed_score_r1_k4_fifo_task",
+      "prefix_mixed_score_r1_k4_adaptive",
+      "prefix_mixed_score_r1_k16_fifo_request",
+      "prefix_mixed_score_r1_k16_fifo_task",
+      "prefix_mixed_score_r1_k16_adaptive"
+    ],
+    "mixed_native": [
+      "prefix_mixed_native_r1_k4_fifo_request",
+      "prefix_mixed_native_r1_k16_fifo_request"
+    ]
+  }
+}

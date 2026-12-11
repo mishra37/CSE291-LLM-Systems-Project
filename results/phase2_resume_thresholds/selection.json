@@ -1,0 +1,110 @@
+{
+  "selected_fresh_wait_s": 10,
+  "eligible_thresholds_s": [
+    10
+  ],
+  "diagnostic_only": false,
+  "selection_rule": "Smallest passing threshold. Otherwise test the smallest threshold that exercised priority, or 2 s if none did.",
+  "trials": [
+    {
+      "arrival": "batch",
+      "fresh_wait_s": null,
+      "completed": 20,
+      "throughput": 0.46147,
+      "fresh_p95_s": 18.3066,
+      "fresh_max_s": 18.6343,
+      "returning_p95_s": 12.8564,
+      "resume_priority_dispatches": 0
+    },
+    {
+      "arrival": "batch",
+      "fresh_wait_s": 2,
+      "completed": 20,
+      "throughput": 0.42662,
+      "fresh_p95_s": 16.473,
+      "fresh_max_s": 18.2024,
+      "returning_p95_s": 13.385,
+      "resume_priority_dispatches": 0
+    },
+    {
+      "arrival": "batch",
+      "fresh_wait_s": 5,
+      "completed": 20,
+      "throughput": 0.42096,
+      "fresh_p95_s": 16.81,
+      "fresh_max_s": 18.5475,
+      "returning_p95_s": 13.6973,
+      "resume_priority_dispatches": 0
+    },
+    {
+      "arrival": "batch",
+      "fresh_wait_s": 10,
+      "completed": 20,
+      "throughput": 0.46642,
+      "fresh_p95_s": 18.0869,
+      "fresh_max_s": 18.5692,
+      "returning_p95_s": 8.381,
+      "resume_priority_dispatches": 2
+    },
+    {
+      "arrival": "batch",
+      "fresh_wait_s": 20,
+      "completed": 20,
+      "throughput": 0.41597,
+      "fresh_p95_s": 21.0367,
+      "fresh_max_s": 21.244,
+      "returning_p95_s": 3.4396,
+      "resume_priority_dispatches": 5
+    },
+    {
+      "arrival": "steady",
+      "fresh_wait_s": null,
+      "completed": 20,
+      "throughput": 0.42409,
+      "fresh_p95_s": 12.6461,
+      "fresh_max_s": 12.8275,
+      "returning_p95_s": 12.2333,
+      "resume_priority_dispatches": 0
+    },
+    {
+      "arrival": "steady",
+      "fresh_wait_s": 2,
+      "completed": 20,
+      "throughput": 0.40535,
+      "fresh_p95_s": 9.8471,
+      "fresh_max_s": 12.8495,
+      "returning_p95_s": 15.2934,
+      "resume_priority_dispatches": 0
+    },
+    {
+      "arrival": "steady",
+      "fresh_wait_s": 5,
+      "completed": 20,
+      "throughput": 0.41876,
+      "fresh_p95_s": 11.6873,
+      "fresh_max_s": 12.4278,
+      "returning_p95_s": 11.9268,
+      "resume_priority_dispatches": 1
+    },
+    {
+      "arrival": "steady",
+      "fresh_wait_s": 10,
+      "completed": 20,
+      "throughput": 0.41771,
+      "fresh_p95_s": 11.833,
+      "fresh_max_s": 12.8803,
+      "returning_p95_s": 5.7393,
+      "resume_priority_dispatches": 3
+    },
+    {
+      "arrival": "steady",
+      "fresh_wait_s": 20,
+      "completed": 20,
+      "throughput": 0.40032,
+      "fresh_p95_s": 14.2052,
+      "fresh_max_s": 14.3082,
+      "returning_p95_s": 1.6601,
+      "resume_priority_dispatches": 5
+    }
+  ]
+}

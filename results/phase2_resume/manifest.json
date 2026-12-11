@@ -1,0 +1,81 @@
+{
+  "server_slots": 16,
+  "total_context": 65536,
+  "slot_context": 4096,
+  "cache_ram_mib": 0,
+  "scenarios": {
+    "dev_0p5s": {
+      "arrival": "batch",
+      "rate": 1,
+      "tool_delay_override_s": 2,
+      "fresh_wait_s": 0.5,
+      "workload_sha256": "1d680aa041828380236f207115d4b75ec916736b9a55b4907fc1d6b96067aa79",
+      "tasks": 20,
+      "k": [
+        4
+      ],
+      "repeats": 1
+    },
+    "dev_2p0s": {
+      "arrival": "batch",
+      "rate": 1,
+      "tool_delay_override_s": 2,
+      "fresh_wait_s": 2.0,
+      "workload_sha256": "1d680aa041828380236f207115d4b75ec916736b9a55b4907fc1d6b96067aa79",
+      "tasks": 20,
+      "k": [
+        4
+      ],
+      "repeats": 1
+    },
+    "mixed_burst": {
+      "arrival": "batch",
+      "rate": 1,
+      "tool_delay_override_s": 2,
+      "fresh_wait_s": 0.5,
+      "workload_sha256": "deed44f71bf24cf6864df2ef1ccef9d052a8abb99f17e863148522ed075527cf",
+      "tasks": 20,
+      "k": [
+        4,
+        16
+      ],
+      "repeats": 2
+    },
+    "agent_paced": {
+      "arrival": "steady",
+      "rate": 0.1,
+      "tool_delay_override_s": 8,
+      "fresh_wait_s": 0.5,
+      "workload_sha256": "5120f0abae385cf13aa8b8f076dce3fb6e9d0f7192d395a5d13119a52e2cef9a",
+      "tasks": 6,
+      "k": [
+        4
+      ],
+      "repeats": 2
+    }
+  },
+  "runs": {
+    "dev_0p5s": [
+      "resume_dev_0p5s_r1_k4_adaptive_resume"
+    ],
+    "dev_2p0s": [
+      "resume_dev_2p0s_r1_k4_adaptive_resume"
+    ],
+    "mixed_burst": [
+      "resume_mixed_burst_r1_k4_adaptive",
+      "resume_mixed_burst_r1_k4_adaptive_resume",
+      "resume_mixed_burst_r1_k16_adaptive",
+      "resume_mixed_burst_r1_k16_adaptive_resume",
+      "resume_mixed_burst_r2_k4_adaptive",
+      "resume_mixed_burst_r2_k4_adaptive_resume",
+      "resume_mixed_burst_r2_k16_adaptive",
+      "resume_mixed_burst_r2_k16_adaptive_resume"
+    ],
+    "agent_paced": [
+      "resume_agent_paced_r1_k4_adaptive",
+      "resume_agent_paced_r1_k4_adaptive_resume",
+      "resume_agent_paced_r2_k4_adaptive",
+      "resume_agent_paced_r2_k4_adaptive_resume"
+    ]
+  }
+}

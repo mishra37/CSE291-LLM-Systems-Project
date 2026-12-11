@@ -1,0 +1,4 @@
+policy,k,repeats,throughput_completed_tasks_s_median,latency_p50_s_median,latency_p95_s_median,queue_p95_s_median,peak_gpu_mib_median,peak_server_rss_mib_median,completion_rate_median,correct_median,correct_rate_judged_median
+adaptive,2,1,0.3711,13.0295,13.7862,4.5552,5916.9,815.6,1.0,0,
+fifo_request,2,1,0.3071,16.3963,17.1445,7.0867,5916.9,819.2,1.0,0,
+fifo_task,2,1,0.2367,15.6846,22.991,14.6892,5916.9,815.4,1.0,0,
